@@ -1,5 +1,17 @@
 # Release notes
 
+## 2.6.3
+
+### 简体中文
+
+- 修复 X（Twitter）等网站推文中紧跟在英文冒号（如 `▼BOOTH:example.com/path`）后的链接在翻译后失去可点击状态的问题，并兼容译文里的省略号与尾部斜杠变体。
+- 在「仅译文」模式下避免将无协议前缀的长裸链当作普通文本送去翻译。
+
+### English
+
+- Fixed translated links losing clickability on X (Twitter) and similar sites when immediately preceded by an ASCII colon (such as `▼BOOTH:example.com/path`), while also handling trailing-slash and ASCII ellipsis variants safely.
+- Prevented long bare domain URLs without a visible protocol prefix from being sent for translation in translation-only mode.
+
 ## 2.6.2
 
 ### 简体中文
