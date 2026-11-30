@@ -56,13 +56,27 @@ describe('visible source formatting', () => {
     document.body.innerHTML = '<p><a href="javascript:alert(1)">bad.example</a> and <a href="https://example.com">example.com</a></p>'
     const source = document.body.firstElementChild!
     source.after(createSlot(source))
-    const output = '<img src=x onerror=alert(1)> bad.example example.com.evil/path https://other.example example.com'
+    const output = '<img src=x onerror=alert(1)> bad.example example.com.evil/path https://other.example mailto:example.com javascript:example.com https://example.com/other example.com'
     fillSlot(source, directText(source), output)
     const slot = slotFor(source)!
     expect(slot.querySelector('img')).toBeNull()
     expect(slot.querySelectorAll('a')).toHaveLength(1)
     expect(slot.querySelector('a')?.href).toBe('https://example.com/')
     expect(slot.textContent).toBe(output)
+  })
+  it('reconstructs X links right after an ASCII colon, expanded URLs, trailing slashes, and ASCII ellipses', () => {
+    document.body.innerHTML = `<article><div data-testid="tweetText" style="white-space:pre-wrap"><span>【アニメ風手書きエフェクト】\n\n▼BOOTH:</span><a href="https://t.co/Y3Y0ioWld5" target="_blank" style="color:rgb(29,155,240)"><span aria-hidden="true">https://</span>nopia31.booth.pm/items/7726034</a><span>\n作者:</span><a href="https://x.com/__NopiA" target="_blank" style="color:rgb(29,155,240)">@__NopiA</a><span>\n详情:</span><a href="https://t.co/LongLink" target="_blank" style="color:rgb(29,155,240)"><span aria-hidden="true">https://</span>github.com/org/long-repo…</a><span>\n主页:</span><a href="https://t.co/HomeLink" target="_blank" style="color:rgb(29,155,240)"><span aria-hidden="true">https://</span>chatgpt.com</a></div></article>`
+    const source = document.querySelector('[data-testid="tweetText"]')!
+    source.after(createSlot(source))
+    const translated = '【动画风手绘特效】\n\n▼BOOTH:nopia31.booth.pm/items/7726034\n作者:@__NopiA\n详情:github.com/org/long-repo...\n主页:https://chatgpt.com/'
+    expect(fillSlot(source, directText(source), translated)).toBe('filled')
+    const anchors = [...slotFor(source)!.querySelectorAll('a')]
+    expect(anchors.map(a => ({ href: a.href, text: a.textContent, target: a.target, color: a.style.color }))).toEqual([
+      { href: 'https://t.co/Y3Y0ioWld5', text: 'nopia31.booth.pm/items/7726034', target: '_blank', color: 'rgb(29, 155, 240)' },
+      { href: 'https://x.com/__NopiA', text: '@__NopiA', target: '_blank', color: 'rgb(29, 155, 240)' },
+      { href: 'https://t.co/LongLink', text: 'github.com/org/long-repo…', target: '_blank', color: 'rgb(29, 155, 240)' },
+      { href: 'https://t.co/HomeLink', text: 'chatgpt.com', target: '_blank', color: 'rgb(29, 155, 240)' },
+    ])
   })
   it('restores the same blank line when the provider initially flattens the post', async () => {
     const source = fixture()

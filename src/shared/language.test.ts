@@ -78,6 +78,7 @@ describe('shouldTranslateText', () => {
     expect(shouldTranslateText('Arena.ai', zh)).toBe(false)
     expect(shouldTranslateText('MiniMax-H3', zh)).toBe(false)
     expect(shouldTranslateText('https://arena.ai/jobs', zh)).toBe(false)
+    expect(shouldTranslateText('nopia31.booth.pm/items/7726034/very-long-product-slug', zh)).toBe(false)
     expect(shouldTranslateText('#1', zh)).toBe(false)
   })
 

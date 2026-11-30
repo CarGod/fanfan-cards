@@ -173,6 +173,9 @@ export function fillSlot(element: Element, source: string, translation: string):
   return conformed === null ? 'line-shape-lost' : 'filled'
 }
 
+const URI_SCHEME_BEFORE =
+  /(?:^|[^a-z0-9+.-])(?:https?|mailto|javascript|vbscript|data|blob|file|ftp|tel):$/i
+
 /** Restore only links already present in the source; model output stays text. */
 function renderTranslation(slot: HTMLElement, source: Element, text: string): void {
   const links: Array<{ token: string; source: HTMLAnchorElement; label: string; href: string }> = []
@@ -180,6 +183,19 @@ function renderTranslation(slot: HTMLElement, source: Element, text: string): vo
     ...(source.matches('a[href]') ? [source as HTMLAnchorElement] : []),
     ...source.querySelectorAll<HTMLAnchorElement>('a[href]'),
   ]
+  const addTokenVariants = (tokens: Set<string>, value: string) => {
+    if (!value) return
+    tokens.add(value)
+    if (/^(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(value)) {
+      tokens.add(`https://${value}`)
+      tokens.add(`http://${value}`)
+      if (!value.includes('/')) {
+        tokens.add(`${value}/`)
+        tokens.add(`https://${value}/`)
+        tokens.add(`http://${value}/`)
+      }
+    }
+  }
   for (const anchor of anchors) {
     if (anchor.closest(`.${TRANSLATION_CLASS}`)) continue
     const label = directText(anchor)
@@ -188,13 +204,18 @@ function renderTranslation(slot: HTMLElement, source: Element, text: string): vo
     try { url = new URL(anchor.getAttribute('href')!, anchor.ownerDocument.baseURI) }
     catch { continue }
     if (!['http:', 'https:'].includes(url.protocol)) continue
-    // A model may expand a domain label into its full URL. Include the hidden
-    // protocol X puts inside the source anchor, without displaying that span.
-    const tokens = new Set([label, anchor.textContent?.trim() ?? '', url.href])
-    if (/^(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(label)) {
-      tokens.add(`https://${label}`)
-      tokens.add(`http://${label}`)
+    // A model may expand a domain label into its full URL, normalize X's
+    // trailing ellipsis (`…` -> `...`), or append a trailing slash. Include
+    // the hidden protocol X puts inside the source anchor without displaying it.
+    const tokens = new Set<string>()
+    const rawText = anchor.textContent?.trim() ?? ''
+    addTokenVariants(tokens, label)
+    if (label.endsWith('…')) addTokenVariants(tokens, `${label.slice(0, -1)}...`)
+    if (rawText) {
+      tokens.add(rawText)
+      if (rawText.endsWith('…')) tokens.add(`${rawText.slice(0, -1)}...`)
     }
+    tokens.add(url.href)
     for (const token of tokens) if (token) links.push({ token, source: anchor, label, href: url.href })
   }
   links.sort((a, b) => b.token.length - a.token.length)
@@ -225,13 +246,18 @@ function renderTranslation(slot: HTMLElement, source: Element, text: string): vo
 /** Don't turn the `example.com` part of a different URL into our source link. */
 function tokenPosition(text: string, token: string, from: number): number {
   let index = text.indexOf(token, from)
+  const startsWord = /^[a-z0-9_@]/i.test(token)
+  const hasScheme = /^https?:\/\//i.test(token)
+  const endsWord = /[a-z0-9_/]$/i.test(token)
   while (index >= 0) {
     const before = text[index - 1] ?? ''
     const after = text.slice(index + token.length)
-    const startsWord = /^[a-z0-9_@]/i.test(token)
-    const endsWord = /[a-z0-9_/]$/i.test(token)
-    if (!(startsWord && /[a-z0-9_@./:-]/i.test(before)) &&
-      !(endsWord && /^(?:[a-z0-9_/@?#%&=-]|\.[a-z0-9])/i.test(after))) return index
+    const blockedBefore =
+      startsWord &&
+      ((hasScheme ? /[a-z0-9_@./]/i.test(before) : /[a-z0-9_@./-]/i.test(before)) ||
+        (!hasScheme && before === ':' && URI_SCHEME_BEFORE.test(text.slice(0, index))))
+    const blockedAfter = endsWord && /^(?:[a-z0-9_/@?#%&=-]|\.[a-z0-9])/i.test(after)
+    if (!blockedBefore && !blockedAfter) return index
     index = text.indexOf(token, index + token.length)
   }
   return -1

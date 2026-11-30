@@ -129,7 +129,7 @@ export function shouldTranslateText(text: string, targetCode: string): boolean {
   // a URL, a domain or a model name — never prose. Plain single words like
   // "Home" stay translatable, because in a nav they genuinely need it.
   if (!/\s/.test(trimmed) && /[@#/\\.:0-9_]/.test(trimmed) && trimmed.length < 40) return false
-  if (/^https?:\/\//i.test(trimmed)) return false
+  if (/^https?:\/\//i.test(trimmed) || /^(?:[\w-]+\.)+[a-z]{2,}\/\S*$/i.test(trimmed)) return false
 
   // Text already in the reader's own script needs no translation. Only applies
   // to non-Latin targets: for a Latin-script target we cannot tell "English" from
