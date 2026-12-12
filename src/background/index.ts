@@ -13,6 +13,7 @@ import { handleLookupWord, handleRemoveWord, handleSaveWord } from './handlers/v
 import { handleEnrichEntry } from './handlers/enrich.ts'
 import { handleTranslateInput, handleTranslatePage } from './handlers/translate.ts'
 import { handlePageState, handleShouldTranslate } from './handlers/pageState.ts'
+import { handleSpeechAudio } from './handlers/speech.ts'
 import { ensureSyncAlarm, registerSyncScheduler, requestSync, scheduleSyncSoon } from './sync.ts'
 import { ensureReminderAlarm, registerReminder } from './reminder.ts'
 import { ensureBadgeAlarm, registerBadge } from './badge.ts'
@@ -70,6 +71,7 @@ registerHandlers({
   'audio/chunk': transcribeListening,
   'audio/recognize': recognizeListening,
   'audio/refine': refineListening,
+  'speech/audio': handleSpeechAudio,
   ping: async () => ({ ok: true, version: chrome.runtime.getManifest().version }),
   'ai/explain': handleExplain,
   'vocab/save': handleSaveWord,

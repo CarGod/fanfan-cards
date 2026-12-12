@@ -41,6 +41,8 @@ export interface MessageMap {
   'audio/chunk': { req: { session: string; revision: number; audio: string; title: string }; res: { original: string; translation: string } }
   'audio/recognize': { req: { session: string; revision: number; audio: string; title: string }; res: { text: string } }
   'audio/refine': { req: { session: string; revision: number; text: string; title: string }; res: { original: string; translation: string } }
+  /** Fetch pronunciation audio in the worker so COEP and host-page CSP never block playback. */
+  'speech/audio': { req: { text: string }; res: { base64: string; mimeType: string } | { base64: null } }
   ping: { req: Record<string, never>; res: { ok: true; version: string } }
   'ai/explain': {
     /**
