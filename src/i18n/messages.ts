@@ -170,6 +170,7 @@ export const MESSAGES = {
   "config.icloud": {"zh-CN": "iCloud / 本地目录", "en": "iCloud / local folder"},
   "config.directory_hint": {"zh-CN": "可选择 iCloud Drive、本地目录，或已有的 FanFan Cards 文件夹。配置保存在 FanFan Cards/config.json；新设备选择同一目录即可恢复。", "en": "Choose iCloud Drive, a local folder, or an existing FanFan Cards folder. Settings are stored in FanFan Cards/config.json; choose the same folder on a new device to restore."},
   "config.linked": {"zh-CN": "已选择：{name}", "en": "Selected: {name}"},
+  "config.linked_path_note": {"zh-CN": "受浏览器隐私限制，仅显示所选目录名及内部配置文件路径", "en": "Due to browser privacy limits, only the selected folder name and internal config path can be shown."},
   "config.restore_directory": {"zh-CN": "恢复目录授权", "en": "Restore folder access"},
   "config.choose_directory": {"zh-CN": "选择配置目录", "en": "Choose configuration folder"},
   "config.directory_unsupported": {"zh-CN": "此浏览器不支持目录自动读写。请使用“选择配置文件”和“下载配置到本地”，也可选择 iCloud 中的文件。", "en": "This browser cannot read and write folders automatically. Use file selection and download instead, including files in iCloud."},

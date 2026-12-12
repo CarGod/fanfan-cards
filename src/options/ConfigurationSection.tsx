@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react'
 import { useI18n } from '@/i18n/react.ts'
 import { storage } from '@/storage/area.ts'
 import { downloadConfiguration, importConfigurationFile } from '@/configuration/file.ts'
-import { DirectoryIssue, loadDirectory, pickDirectory, requestDirectoryPermission, supportsDirectory, type ConfigDirectory } from '@/configuration/directory.ts'
+import { configRelativePath, DirectoryIssue, loadDirectory, pickDirectory, requestDirectoryPermission, supportsDirectory, type ConfigDirectory } from '@/configuration/directory.ts'
 import {
   connectDirectory, selectConfigMode, synchronizeConfiguration,
 } from '@/configuration/service.ts'
@@ -110,7 +110,12 @@ export function ConfigurationSection({ onConfigure, onConnected, onboarding = fa
       <div className="config-directory config-choice" data-active={state.mode === 'directory'}>
         <h3>{t('config.directory_location')}</h3>
         <p className="muted">{t('config.directory_hint')}</p>
-        {state.mode === 'directory' && state.directoryName ? <p className="muted">{t('config.linked', { name: state.directoryName })}</p> : null}
+        {state.mode === 'directory' && state.directoryName ? (
+          <>
+            <p className="muted">{t('config.linked', { name: configRelativePath(state.directoryName) })}</p>
+            <p className="faint">{t('config.linked_path_note')}</p>
+          </>
+        ) : null}
         {state.mode === 'directory' && state.status === 'permission' && directory?.requestPermission ?
           <button className="btn btn-primary" disabled={busy} onClick={restoreDirectory}>{t('config.restore_directory')}</button> : null}
         {state.mode === 'directory' && state.status !== 'permission' ?

@@ -68,6 +68,17 @@ export async function configFolder(parent: ConfigDirectory, create: boolean): Pr
   if (await parent.queryPermission({ mode: 'readwrite' }) !== 'granted') throw new DirectoryIssue('permission')
   return parent.name === CONFIG_FOLDER ? parent : parent.getDirectoryHandle(CONFIG_FOLDER, { create })
 }
+
+/**
+ * Returns the full relative path of the active config file inside the user-selected
+ * directory. Browser File System Access API intentionally hides OS absolute paths
+ * (such as `/Users/...`), exposing only the selected directory handle's `.name`.
+ */
+export function configRelativePath(directoryName: string): string {
+  return directoryName === CONFIG_FOLDER
+    ? `${directoryName}/${CONFIG_FILENAME}`
+    : `${directoryName}/${CONFIG_FOLDER}/${CONFIG_FILENAME}`
+}
 export async function readDirectory(parent: ConfigDirectory, allowMissing: boolean): Promise<ConfigDocument | null> {
   try {
     const folder = await configFolder(parent, false)

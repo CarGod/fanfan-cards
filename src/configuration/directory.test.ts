@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { emptyDocument } from './document.ts'
-import { configFolder, readDirectory, writeDirectory, type ConfigDirectory } from './directory.ts'
+import { configFolder, configRelativePath, readDirectory, writeDirectory, type ConfigDirectory } from './directory.ts'
 
 function fakeDirectory(text = JSON.stringify(emptyDocument()), permission: PermissionState = 'granted') {
   const stream = { write: vi.fn(async () => undefined), close: vi.fn(async () => undefined), abort: vi.fn(async () => undefined) }
@@ -41,6 +41,10 @@ describe('selected configuration folder', () => {
     expect(await readDirectory(parent, true)).toBeNull()
     await expect(readDirectory(parent, false)).rejects.toMatchObject({ name: 'NotFoundError' })
     expect(file.createWritable).not.toHaveBeenCalled()
+  })
+  it('formats the full relative config file path for both parent folders and FanFan Cards itself', () => {
+    expect(configRelativePath('fanfan-cards')).toBe('fanfan-cards/FanFan Cards/config.json')
+    expect(configRelativePath('FanFan Cards')).toBe('FanFan Cards/config.json')
   })
   it('aborts a failed write without claiming completion', async () => {
     const { parent, stream } = fakeDirectory()
