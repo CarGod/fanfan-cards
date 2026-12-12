@@ -100,4 +100,7 @@ it('shows FanFan Cards/config.json directly when the FanFan Cards folder itself 
   await act(async () => { await updateConfigState({ mode: 'directory', status: 'saved', directoryName: 'FanFan Cards' }) })
   expect(container.textContent).toContain('已选择：FanFan Cards/config.json')
   expect(container.textContent).toContain('受浏览器隐私限制，仅显示所选目录名及内部配置文件路径')
+  expect(container.textContent).toContain('所选云盘客户端（如 Google Drive、iCloud Drive、OneDrive 等）负责云端传输')
+  expect(container.textContent).toContain('可选择 Google Drive、iCloud Drive、OneDrive、本地目录')
+  expect(container.querySelector('.config-directory-actions')).not.toBeNull()
 })

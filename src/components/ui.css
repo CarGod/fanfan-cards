@@ -1791,6 +1791,10 @@ textarea:focus {
 .config-choice h3, .config-directory h3 { font-size: 15px; margin: 0; }
 .config-choice p, .config-directory p { line-height: 1.6; }
 .config-directory { margin: 16px 0; }
+.config-directory-path { margin-top: 10px; }
+.config-directory-path p { margin: 0; }
+.config-directory-path .faint { margin-top: 4px; }
+.config-directory-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 14px; }
 
 /* v2.0.1：首装三步引导 + 高级设置折叠 */
 .welcome-steps {

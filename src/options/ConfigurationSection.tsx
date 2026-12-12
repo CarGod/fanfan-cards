@@ -111,17 +111,22 @@ export function ConfigurationSection({ onConfigure, onConnected, onboarding = fa
         <h3>{t('config.directory_location')}</h3>
         <p className="muted">{t('config.directory_hint')}</p>
         {state.mode === 'directory' && state.directoryName ? (
-          <>
+          <div className="config-directory-path">
             <p className="muted">{t('config.linked', { name: configRelativePath(state.directoryName) })}</p>
             <p className="faint">{t('config.linked_path_note')}</p>
-          </>
+          </div>
         ) : null}
-        {state.mode === 'directory' && state.status === 'permission' && directory?.requestPermission ?
-          <button className="btn btn-primary" disabled={busy} onClick={restoreDirectory}>{t('config.restore_directory')}</button> : null}
-        {state.mode === 'directory' && state.status !== 'permission' ?
-          <button className="btn btn-ghost" disabled={busy} onClick={() => void action(synchronizeConfiguration)}>{t('config.check_again')}</button> : null}
-        {supportsDirectory() ? <button className="btn btn-primary" disabled={busy} onClick={chooseDirectory}>{t(state.mode === 'directory' ? 'config.change_directory' : 'config.choose_directory')}</button>
-          : <p className="faint">{t('config.directory_unsupported')}</p>}
+        {supportsDirectory() || state.mode === 'directory' ? (
+          <div className="config-directory-actions">
+            {state.mode === 'directory' && state.status === 'permission' && directory?.requestPermission ?
+              <button className="btn btn-primary" disabled={busy} onClick={restoreDirectory}>{t('config.restore_directory')}</button> : null}
+            {state.mode === 'directory' && state.status !== 'permission' ?
+              <button className="btn btn-ghost" disabled={busy} onClick={() => void action(synchronizeConfiguration)}>{t('config.check_again')}</button> : null}
+            {supportsDirectory() ?
+              <button className="btn btn-primary" disabled={busy} onClick={chooseDirectory}>{t(state.mode === 'directory' ? 'config.change_directory' : 'config.choose_directory')}</button> : null}
+          </div>
+        ) : null}
+        {!supportsDirectory() ? <p className="faint">{t('config.directory_unsupported')}</p> : null}
       </div>
       <details className="advanced" open={!supportsDirectory() ? true : undefined}>
         <summary>{t('config.other_methods')}</summary>
