@@ -1,5 +1,19 @@
 # Release notes
 
+## 2.6.6
+
+### 简体中文
+
+- 优化设置页「配置同步 → 配置目录」文案与排版：将原先写死 iCloud 的说明改为中性的多云盘表述（涵盖 Google Drive、iCloud Drive、OneDrive 与本地目录），并拉开操作按钮组水平与垂直间距，界面更舒展清晰。
+
+### English
+
+- Polished Settings → Configuration Sync → Configuration folder copy and spacing: replaced iCloud-only wording with cloud-agnostic guidance (Google Drive, iCloud Drive, OneDrive, or local folders) and added comfortable spacing between action buttons and the selected path.
+
+### Permissions and privacy
+
+No new permissions compared with 2.6.5.
+
 ## 2.6.5
 
 ### 简体中文
