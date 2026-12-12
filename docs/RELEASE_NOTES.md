@@ -1,5 +1,19 @@
 # Release notes
 
+## 2.6.5
+
+### 简体中文
+
+- 设置页「配置同步 → 配置目录」展示所选目录及实际配置文件的完整相对路径（如 `fanfan-cards/FanFan Cards/config.json` 或 `FanFan Cards/config.json`），并补充说明因浏览器隐私沙盒限制无法显示操作系统绝对路径。
+
+### English
+
+- Show the full relative configuration file path under Settings → Configuration Sync → Configuration folder (for example `fanfan-cards/FanFan Cards/config.json` or `FanFan Cards/config.json`), along with a concise note explaining that browser privacy restrictions only allow displaying the selected folder name and internal config path.
+
+### Permissions and privacy
+
+No new permissions compared with 2.6.4.
+
 ## 2.6.4
 
 ### 简体中文
