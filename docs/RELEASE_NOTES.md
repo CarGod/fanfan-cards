@@ -1,5 +1,21 @@
 # Release notes
 
+## 2.6.4
+
+### 简体中文
+
+- 优化英文单词与短语（最多 4 个词）的读音质量：优先通过后台拉取并播放清晰的美式真人词典音频，支持单实例防叠音，离线或 2.5 秒超时时自动平滑降级。
+- 改进离线与例句朗读的英语音色挑选：不再强制限制本地音色，优先选择 `Google US English`、`Samantha` 及 Natural / Enhanced / Siri 等高质量音色，显式排除 `Albert`、`Whisper`、`Zarvox` 等系统搞笑/沙哑合成音色。
+
+### English
+
+- Improved pronunciation quality for English words and short phrases (up to 4 words) by preferring clear US English human dictionary audio fetched via the background worker, with single-instance playback and a 2.5-second automatic fallback.
+- Improved offline and sentence speech synthesis voice selection by removing the `localService` restriction, prioritizing `Google US English`, `Samantha`, and Natural / Enhanced / Siri voices, and explicitly excluding raspy novelty system voices such as `Albert`, `Whisper`, and `Zarvox`.
+
+### Permissions and privacy
+
+Added host permission `https://dict.youdao.com/*` so the background worker can fetch pronunciation audio with `credentials: 'omit'` without being blocked by extension COEP or host-page CSP. Only the English word or short phrase (up to 4 words) being pronounced is sent; no cookies, page content, vocabulary, or API keys are transmitted. The privacy policy now documents this request.
+
 ## 2.6.3
 
 ### 简体中文
