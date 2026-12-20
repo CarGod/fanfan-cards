@@ -1,4 +1,5 @@
 import { conformLineShape, isRedundantTranslation, repairOmissions, shouldTranslateText } from '@/shared/language.ts'
+import { isContaminatedTranslation } from '@/shared/translationGuard.ts'
 import { textFromNodes, visitPageText, type TranslationUnit, type WalkOptions } from './walker.ts'
 import type { FillResult } from './slot.ts'
 
@@ -49,7 +50,14 @@ export class InPlaceText {
   }
 
   fill(unit: TextUnit, translation: string): FillResult {
-    if (!this.current(unit) || !translation.trim() || isRedundantTranslation(unit.text, translation)) return 'rejected'
+    if (
+      !this.current(unit) ||
+      !translation.trim() ||
+      isRedundantTranslation(unit.text, translation) ||
+      isContaminatedTranslation(unit.text, translation, document.title)
+    ) {
+      return 'rejected'
+    }
     const shaped = conformLineShape(unit.text, translation)
     const result = repairOmissions(unit.text, shaped ?? translation)
     const leading = unit.original.length - unit.original.trimStart().length

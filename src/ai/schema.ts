@@ -276,25 +276,77 @@ export const BATCH_TRANSLATION_JSON_SCHEMA = {
   properties: {
     translations: {
       type: 'array',
-      description: 'One translation per input segment, same order, same count.',
-      items: { type: 'string' },
+      description: 'One {id, text} object per input segment, matching every input id exactly once.',
+      items: {
+        type: 'object',
+        additionalProperties: false,
+        required: ['id', 'text'],
+        properties: {
+          id: { type: 'integer', description: 'Exact 1-based segment id from the input.' },
+          text: { type: 'string', description: 'Translation of that segment only.' },
+        },
+      },
     },
   },
 } as const
 
-export const strictBatchTranslationSchema = z.object({ translations: z.array(z.string()) })
+export const strictBatchTranslationSchema = z.object({
+  translations: z.array(
+    z.object({
+      id: z.number().int(),
+      text: z.string(),
+    }),
+  ),
+})
 
 /**
- * Models drop or merge segments; a shifted array would put every paragraph's
- * translation under the wrong paragraph, which is worse than missing text.
- * Reject the entire positional result on a count mismatch. The page handler
- * can then retry each source independently without ever guessing which shifted
- * translation belongs to which paragraph.
+ * Models drop, duplicate, reorder, or inject segments (e.g. translating page
+ * metadata as segment 0); a shifted array puts every paragraph's translation
+ * under the wrong paragraph, which is worse than missing text.
+ *
+ * When items carry explicit 1-based `id`s, map each translation to `id - 1`
+ * only if the set of ids is an exact bijection with `1..expected`. Any missing,
+ * duplicate, or out-of-range id invalidates the whole batch so the handler can
+ * retry each source independently without ever guessing alignment.
+ *
+ * Plain string arrays are still accepted for gateways/models that fall back to
+ * positional output, subject to the same strict count check.
  */
 export function coerceBatchTranslations(raw: unknown, expected: number): string[] {
+  if (expected <= 0) return []
+  const empty = () => Array.from({ length: expected }, () => '')
   const source = raw && typeof raw === 'object' ? (raw as Record<string, unknown>) : {}
   const list = Array.isArray(source['translations']) ? source['translations'] : []
-  if (list.length !== expected) return Array.from({ length: expected }, () => '')
+  if (list.length !== expected) return empty()
+
+  const hasObjects = list.some((item) => item && typeof item === 'object' && !Array.isArray(item))
+  if (hasObjects) {
+    const mapped = empty()
+    const seen = new Set<number>()
+    for (const item of list) {
+      if (!item || typeof item !== 'object' || Array.isArray(item)) return empty()
+      const record = item as Record<string, unknown>
+      const rawId = record['id']
+      const id =
+        typeof rawId === 'number'
+          ? rawId
+          : typeof rawId === 'string' && /^\d+$/.test(rawId.trim())
+            ? Number(rawId.trim())
+            : NaN
+      if (!Number.isInteger(id) || id < 1 || id > expected || seen.has(id)) return empty()
+      const value =
+        typeof record['text'] === 'string'
+          ? record['text']
+          : typeof record['translation'] === 'string'
+            ? record['translation']
+            : null
+      if (value === null) return empty()
+      seen.add(id)
+      mapped[id - 1] = value.trim()
+    }
+    return seen.size === expected ? mapped : empty()
+  }
+
   return list.map((value) => (typeof value === 'string' ? value.trim() : ''))
 }
 
@@ -605,21 +657,47 @@ export const strictSummarySchema = z.object({
  * field we look for is missing, and the card renders blank — a failure that
  * looks like the model said nothing rather than like a bug.
  */
-export function describeSchemaForPrompt(schema: {
+interface PromptSchemaNode {
+  type?: string
+  description?: string
+  enum?: readonly string[]
   required?: readonly string[]
-  properties?: Record<string, { type?: string; description?: string; enum?: readonly string[] }>
-}): string {
-  const properties = schema.properties ?? {}
-  const lines = Object.entries(properties).map(([key, spec]) => {
-    const type = spec.enum ? spec.enum.map((value) => `"${value}"`).join(' | ') : (spec.type ?? 'string')
+  properties?: Record<string, PromptSchemaNode>
+  items?: PromptSchemaNode
+}
+
+function formatSchemaProperties(
+  properties: Record<string, PromptSchemaNode>,
+  indent: string,
+): string[] {
+  const lines: string[] = []
+  for (const [key, spec] of Object.entries(properties)) {
     const note = spec.description ? `  // ${spec.description}` : ''
-    return `  "${key}": ${type},${note}`
-  })
+    if (spec.type === 'array' && spec.items?.type === 'object' && spec.items.properties) {
+      lines.push(`${indent}"${key}": [${note}`)
+      lines.push(`${indent}  {`)
+      lines.push(...formatSchemaProperties(spec.items.properties, `${indent}    `))
+      lines.push(`${indent}  }`)
+      lines.push(`${indent}],`)
+      continue
+    }
+    const type = spec.enum
+      ? spec.enum.map((value) => `"${value}"`).join(' | ')
+      : spec.type === 'array' && spec.items?.type
+        ? `${spec.items.type}[]`
+        : (spec.type ?? 'string')
+    lines.push(`${indent}"${key}": ${type},${note}`)
+  }
+  return lines
+}
+
+export function describeSchemaForPrompt(schema: PromptSchemaNode): string {
+  const properties = schema.properties ?? {}
   return [
     '必须严格输出下面这个 JSON 对象，键名一字不差，不要增加或删除字段；',
     '不知道的字段返回空字符串 "" 或空数组 []，不要编造。',
     '{',
-    ...lines,
+    ...formatSchemaProperties(properties, '  '),
     '}',
   ].join('\n')
 }

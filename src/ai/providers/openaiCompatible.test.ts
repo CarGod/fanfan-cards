@@ -119,6 +119,35 @@ describe('OpenAICompatibleProvider', () => {
       t('error.schema.field_mismatch', { body: JSON.stringify(wrongShape) }),
     )
   })
+
+  it('isolates page title hint in the system prompt and sends structured JSON segments in user message', async () => {
+    const sent = stubChat({
+      content: JSON.stringify({
+        translations: [
+          { id: 1, text: '第一段译文' },
+          { id: 2, text: '第二段译文' },
+        ],
+      }),
+    })
+    const hint = '(1) AI 10X acceleration in 2027 | Elad Gil (@eladgil) on X'
+    const result = await provider('json_object').translateBatch({
+      texts: ['First paragraph.', '1. Understanding gap.'],
+      targetLanguage: '简体中文',
+      hint,
+    })
+
+    expect(result).toEqual(['第一段译文', '第二段译文'])
+    const messages = sent[0]?.['messages'] as Array<{ role: string; content: string }>
+    const system = messages.find((m) => m.role === 'system')?.content ?? ''
+    const user = messages.find((m) => m.role === 'user')?.content ?? ''
+    expect(system).toContain(hint)
+    expect(system).toContain('绝不要翻译')
+    expect(user).not.toContain('【页面】')
+    expect(user).not.toContain(hint)
+    expect(user).toContain('"segments"')
+    expect(user).toContain('"id": integer')
+    expect(user).toContain('"text": string')
+  })
 })
 
 describe('思考深度走到请求体里', () => {

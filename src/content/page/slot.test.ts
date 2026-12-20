@@ -49,6 +49,35 @@ describe('slot', () => {
     expect(source.hasAttribute(TRANSLATED_MARK)).toBe(false)
   })
 
+  it('refuses prompt-contaminated 【页面】 or leaked page-title output before writing to the DOM', () => {
+    document.title = '(1) AI 10X acceleration in 2027 | Elad Gil (@eladgil) on X'
+    const source = paragraph(
+      'AI capabilities are compounding on an exponent. Communication of AI is linear-ish.',
+    )
+    source.after(createSlot(source))
+
+    expect(
+      fillSlot(
+        source,
+        source.textContent!,
+        '【页面】 (1) 2027 年 AI 实现 10 倍加速 | Elad Gil (@eladgil) 在 X 上',
+      ),
+    ).toBe('rejected')
+    expect(slotFor(source)).toBeNull()
+    expect(source.hasAttribute(TRANSLATED_MARK)).toBe(false)
+
+    source.after(createSlot(source))
+    expect(
+      fillSlot(
+        source,
+        source.textContent!,
+        '(1) 2027 年 AI 实现 10 倍加速 | Elad Gil (@eladgil) 在 X 上',
+      ),
+    ).toBe('rejected')
+    expect(slotFor(source)).toBeNull()
+    document.title = ''
+  })
+
   it('clears everything it added, including the link attribute', () => {
     const source = paragraph()
     source.after(createSlot(source))

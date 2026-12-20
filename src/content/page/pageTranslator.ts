@@ -376,16 +376,18 @@ export class PageTranslator {
     }
 
     try {
+      const isRetryBatch = batch.some((unit) => (this.rejectedRetries.get(unit) ?? 0) > 0)
       const result = await sendMessage('page/translate', {
         texts: batch.map((unit) => unit.text),
-        hint: document.title,
+        ...(!isRetryBatch && document.title ? { hint: document.title } : {}),
       })
 
       if (generation !== this.generation) return
+      const aligned = result.translations.length === batch.length ? result.translations : []
       const lost: PageUnit[] = []
       let accepted = 0
       batch.forEach((unit, index) => {
-        const translation = result.translations[index] ?? ''
+        const translation = aligned[index] ?? ''
         const outcome = this.fill(unit, translation)
         if (outcome === 'rejected') {
           const retries = this.rejectedRetries.get(unit) ?? 0

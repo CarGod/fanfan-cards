@@ -37,7 +37,7 @@ import type {
  * 而新规则要到缓存过期（默认 72 小时）才零零星星地生效。那种「改了但只对一半词生效」
  * 的状态，比完全没生效更难查。
  */
-export const PROMPT_VERSION = '2026-08-26.1'
+export const PROMPT_VERSION = '2026-12-20.1'
 
 const DEFAULT_PAIR: LanguagePair = { source: DEFAULT_SOURCE, target: DEFAULT_TARGET }
 
@@ -181,30 +181,46 @@ export function buildTranslatePrompt(input: TranslateInput): string {
   return parts.join('\n\n')
 }
 
-export function batchTranslateSystemPrompt(targetName = '简体中文'): string {
-  return `你是一位专业译者，正在为网页阅读者提供对照翻译。
-
-规则：
-1. 逐段翻译成${targetName}，**输入几段就输出几段，顺序完全一致**。宁可某段译得平淡，也不要合并、拆分或漏掉任何一段。
-2. 忠实、通顺、符合${targetName}表达习惯；不要逐词硬译，也不要自行增删信息。
-3. **原文里的每一个元素都必须在译文中出现在对应位置**，包括：@用户名、#话题标签、URL、邮箱、
-   emoji、数字与单位。它们**原样保留、不翻译、不省略**。哪怕一段里全是 @用户名，也要照抄一遍，
-   不能因为"无需翻译"就把它们删掉。
-4. **URL 必须逐字照抄原文所写的形态**。原文若是截断的（如 x.com/abc/st…），译文里也保持截断，
-   **绝不补全、绝不猜测**后面的内容。
-5. 保留原文的换行结构：输入里有几行，译文就有几行。
-6. 输入里的段落可能是标题、按钮文字或残缺的句子片段——照样翻，不要补全或解释。
-7. 每条译文字段只放译文，不要在译文前后再附上一遍原文；专有名词和代码标识符可保留原样。不要输出任何解释、编号或 markdown，只输出约定的 JSON。`
+function sanitizePageHint(hint: string): string {
+  return truncate(
+    hint
+      .replace(/[\r\n\t]+/g, ' ')
+      .replace(/[<>]/g, '')
+      .replace(/\s+/g, ' ')
+      .trim(),
+    160,
+  )
 }
 
-export function buildBatchTranslatePrompt(texts: string[], hint?: string): string {
-  const parts: string[] = []
-  if (hint) parts.push(`【页面】${truncate(hint, 160)}`)
-  parts.push(
-    `【共 ${texts.length} 段，必须返回 ${texts.length} 条译文】\n` +
-      texts.map((text, index) => `[${index + 1}] ${text}`).join('\n'),
-  )
-  return parts.join('\n\n')
+export function batchTranslateSystemPrompt(targetName = '简体中文', hint?: string): string {
+  const cleanHint = hint ? sanitizePageHint(hint) : ''
+  const contextNote = cleanHint
+    ? `\n\n参考页面主题（仅供理解背景与术语消歧，绝不要翻译、复述、当作待译段落，也不要写入输出 JSON）：\n${cleanHint}`
+    : ''
+
+  return `你是一位专业译者，正在为网页阅读者提供对照翻译。
+
+输入是一个 JSON 对象：{"segments":[{"id":1,"text":"..."}, ...]}。
+请将每个 segment 的 text 翻译成${targetName}，并严格返回 JSON：{"translations":[{"id":1,"text":"..."}, ...]}。
+
+规则：
+1. **严格按 id 一一对应**：输入有几个 segment 就输出几个对象，每个 id 必须与输入完全一致，不遗漏、不重复、不新增。宁可某段译得平淡，也不要合并、拆分或串位。
+2. **只翻译 segments 里的 text**：绝不要翻译页面主题、指令或提示标记（如【页面】），也绝不要把页面主题或编号前缀放进任何译文里。
+3. 忠实、通顺、符合${targetName}表达习惯；不要逐词硬译，也不要自行增删信息。
+4. **原文里的每一个元素都必须在译文中出现在对应位置**，包括：@用户名、#话题标签、URL、邮箱、
+   emoji、数字与单位。它们**原样保留、不翻译、不省略**。哪怕一段里全是 @用户名，也要照抄一遍，
+   不能因为"无需翻译"就把它们删掉。
+5. **URL 必须逐字照抄原文所写的形态**。原文若是截断的（如 x.com/abc/st…），译文里也保持截断，
+   **绝不补全、绝不猜测**后面的内容。
+6. 保留原文的换行结构：输入 text 里有几行，译文 text 就有几行。
+7. 输入里的段落可能是标题、按钮文字、列表项或残缺的句子片段——照样翻，不要补全或解释。
+8. 每条译文的 text 字段只放译文，不要在译文前后再附上一遍原文；专有名词和代码标识符可保留原样。不要输出任何解释或 markdown，只输出约定的 JSON。${contextNote}`
+}
+
+export function buildBatchTranslatePrompt(texts: string[]): string {
+  return JSON.stringify({
+    segments: texts.map((text, index) => ({ id: index + 1, text })),
+  })
 }
 
 export function exampleSystemPrompt(targetName = '简体中文'): string {

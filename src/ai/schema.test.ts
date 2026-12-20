@@ -8,6 +8,7 @@ import {
   coerceBatchTranslations,
   coerceExplanation,
   coerceSynonyms,
+  describeSchemaForPrompt,
   explanationJsonSchema,
 } from './schema.ts'
 import { TRANSCRIPT_SCHEMA } from './transcript.ts'
@@ -155,10 +156,74 @@ describe('coerceBatchTranslations', () => {
     expect(coerceBatchTranslations({ translations: ['译一', '译三'] }, 3)).toEqual(['', '', ''])
   })
 
-  it('keeps a complete ordered result and trims its members', () => {
+  it('keeps a complete ordered positional result and trims its members', () => {
     expect(coerceBatchTranslations({ translations: [' 译一 ', '译二'] }, 2)).toEqual([
       '译一',
       '译二',
     ])
+  })
+
+  it('aligns id-keyed items accurately even if the model returns them out of order', () => {
+    expect(
+      coerceBatchTranslations(
+        {
+          translations: [
+            { id: 3, text: ' 译三 ' },
+            { id: 1, text: '译一' },
+            { id: '2', translation: '译二' },
+          ],
+        },
+        3,
+      ),
+    ).toEqual(['译一', '译二', '译三'])
+  })
+
+  it('rejects the whole batch when an id is out of range, duplicated, or missing', () => {
+    // Model injected page metadata as id 0 and dropped segment 3.
+    expect(
+      coerceBatchTranslations(
+        {
+          translations: [
+            { id: 0, text: '【页面】标题' },
+            { id: 1, text: '译一' },
+            { id: 2, text: '译二' },
+          ],
+        },
+        3,
+      ),
+    ).toEqual(['', '', ''])
+
+    // Duplicate id 1 indicates shifted/ambiguous output.
+    expect(
+      coerceBatchTranslations(
+        {
+          translations: [
+            { id: 1, text: '译一' },
+            { id: 1, text: '译二' },
+          ],
+        },
+        2,
+      ),
+    ).toEqual(['', ''])
+
+    // Missing item.
+    expect(
+      coerceBatchTranslations(
+        {
+          translations: [
+            { id: 1, text: '译一' },
+            { id: 3, text: '译三' },
+          ],
+        },
+        3,
+      ),
+    ).toEqual(['', '', ''])
+  })
+
+  it('describes nested object array fields in describeSchemaForPrompt', () => {
+    const prompt = describeSchemaForPrompt(BATCH_TRANSLATION_JSON_SCHEMA)
+    expect(prompt).toContain('"translations": [')
+    expect(prompt).toContain('"id": integer')
+    expect(prompt).toContain('"text": string')
   })
 })

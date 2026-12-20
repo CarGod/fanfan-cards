@@ -121,8 +121,8 @@ export class ClaudeProvider implements AIProvider {
 
   async translateBatch(input: TranslateBatchInput, signal?: AbortSignal): Promise<string[]> {
     const parsed = await this.parseJson({
-      system: batchTranslateSystemPrompt(input.targetLanguage),
-      user: buildBatchTranslatePrompt(input.texts, input.hint),
+      system: batchTranslateSystemPrompt(input.targetLanguage, input.hint),
+      user: buildBatchTranslatePrompt(input.texts),
       schema: strictBatchTranslationSchema,
       maxTokens: 16000,
       signal,

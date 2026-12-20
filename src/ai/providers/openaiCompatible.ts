@@ -190,8 +190,8 @@ export class OpenAICompatibleProvider implements AIProvider {
 
   async translateBatch(input: TranslateBatchInput, signal?: AbortSignal): Promise<string[]> {
     const raw = await this.chatJson({
-      system: batchTranslateSystemPrompt(input.targetLanguage),
-      user: buildBatchTranslatePrompt(input.texts, input.hint),
+      system: batchTranslateSystemPrompt(input.targetLanguage, input.hint),
+      user: buildBatchTranslatePrompt(input.texts),
       schemaName: 'batch_translation',
       schema: BATCH_TRANSLATION_JSON_SCHEMA,
       maxTokens: 8000,

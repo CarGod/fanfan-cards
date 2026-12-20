@@ -9,6 +9,10 @@ import {
   writeTranslations,
 } from '@/storage/repositories/translationCacheRepo.ts'
 import { isRedundantTranslation, repairOmissions, targetLanguage } from '@/shared/language.ts'
+import {
+  findDuplicateCollisionIndices,
+  isContaminatedTranslation,
+} from '@/shared/translationGuard.ts'
 import type { MessageRequest, MessageResponse } from '@/types/messages.ts'
 
 /**
@@ -55,13 +59,15 @@ export async function handleTranslateInput(
   const [cached] = await readTranslations([key])
   if (cached !== null && cached !== undefined) {
     const translation = removeSourceEcho(text, cached, target.code)
-    if (translation !== cached) await writeTranslations([[key, translation]])
-    return { translation, targetLanguage: target.code }
+    if (translation.trim() && !isContaminatedTranslation(text, translation)) {
+      if (translation !== cached) await writeTranslations([[key, translation]])
+      return { translation, targetLanguage: target.code }
+    }
   }
 
   const result = await provider.translate({ text, targetLanguage: target.name })
   const translation = repairOmissions(text, removeSourceEcho(text, result.translation, target.code)).trim()
-  if (!translation) {
+  if (!translation || isContaminatedTranslation(text, translation)) {
     throw new AIError('bad_response', 'The model returned an empty translation', provider.id)
   }
 
@@ -97,11 +103,12 @@ export async function handleTranslatePage(
   const cached = await readTranslations(keys)
   /*
    * Validate cache hits with the same rule used at insertion time. Older runs
-   * may have cached a model's empty/source-echo response; treating that as a
-   * hit makes the hole survive every toggle until the cache expires.
+   * may have cached a model's empty, source-echo, or prompt-contaminated
+   * response; treating that as a hit makes the defect survive every toggle
+   * until the cache expires.
    */
   const translations: Array<string | null> = cached.map((value, index) =>
-    usableTranslation(payload.texts[index] ?? '', value, target.code),
+    usableTranslation(payload.texts[index] ?? '', value, target.code, payload.hint),
   )
   // Repair older contaminated cache hits too, without billing a second request.
   const repairedHits: Array<[string, string]> = []
@@ -109,52 +116,99 @@ export async function handleTranslatePage(
     if (value !== null && value !== cached[index] && keys[index]) repairedHits.push([keys[index]!, value])
   })
   await writeTranslations(repairedHits)
-  const misses = payload.texts
-    .map((text, index) => ({ text, index }))
-    .filter((item) => translations[item.index] === null)
 
-  if (misses.length === 0) {
+  // Deduplicate identical misses within one request so repeated UI labels are
+  // translated once and cannot falsely look like distinct-source collisions.
+  const uniqueMisses: Array<{ text: string; indices: number[] }> = []
+  const missByText = new Map<string, { text: string; indices: number[] }>()
+  payload.texts.forEach((text, index) => {
+    if (translations[index] !== null) return
+    const existing = missByText.get(text)
+    if (existing) {
+      existing.indices.push(index)
+      return
+    }
+    const entry = { text, indices: [index] }
+    missByText.set(text, entry)
+    uniqueMisses.push(entry)
+  })
+
+  if (uniqueMisses.length === 0) {
     return { translations: translations.map((value) => value ?? '') }
   }
 
   const fresh = await provider.translateBatch({
-    texts: misses.map((item) => item.text),
+    texts: uniqueMisses.map((item) => item.text),
     targetLanguage: target.name,
     ...(payload.hint ? { hint: payload.hint } : {}),
   })
 
+  const candidates = uniqueMisses.map((item, position) =>
+    usableTranslation(item.text, fresh[position] ?? null, target.code, payload.hint),
+  )
+  const collisions = findDuplicateCollisionIndices(
+    uniqueMisses.map((item) => item.text),
+    candidates,
+  )
+
   const toCache: Array<[string, string]> = []
-  const unresolved: Array<{ text: string; index: number }> = []
-  misses.forEach((item, position) => {
-    const value = usableTranslation(item.text, fresh[position] ?? null, target.code)
-    translations[item.index] = value
-    const key = keys[item.index]
-    if (key && value) toCache.push([key, value])
-    else unresolved.push(item)
+  const unresolved: Array<{ text: string; indices: number[] }> = []
+  uniqueMisses.forEach((item, position) => {
+    const value = collisions.has(position) ? null : (candidates[position] ?? null)
+    if (value) {
+      for (const index of item.indices) {
+        translations[index] = value
+        const key = keys[index]
+        if (key) toCache.push([key, value])
+      }
+    } else {
+      unresolved.push(item)
+    }
   })
 
   /*
-   * A missing member in a model array is not allowed to shift every following
-   * paragraph. Retry only the unresolved sources one at a time: a one-item
-   * response has no positional ambiguity and this extra cost occurs only after
-   * the provider has already broken the batch contract.
+   * A missing, shifted, or contaminated member in a model batch is never
+   * allowed to corrupt neighbouring paragraphs or survive in cache.
+   *
+   * Retry only the unresolved sources one at a time *without* `hint`: if the
+   * page title context caused the model to hallucinate or shift items, sending
+   * the same hint again would reproduce the exact same failure. If single-item
+   * batch mode still fails on an LLM provider, fall back once to the plain
+   * single-text endpoint (no array schema, no page hint).
    */
   for (const item of unresolved) {
+    let value: string | null = null
     try {
       const [raw] = await provider.translateBatch({
         texts: [item.text],
         targetLanguage: target.name,
-        ...(payload.hint ? { hint: payload.hint } : {}),
       })
-      const value = usableTranslation(item.text, raw ?? null, target.code)
-      translations[item.index] = value
-      const key = keys[item.index]
-      if (key && value) toCache.push([key, value])
+      value = usableTranslation(item.text, raw ?? null, target.code, payload.hint)
     } catch (error) {
       // Preserve valid members of the original batch. The content-side bounded
       // retry gets one more chance without turning one failed fallback into a
       // failure for every paragraph that was already translated correctly.
       console.warn('[fanfan] individual page-translation retry failed:', error)
+    }
+
+    if (!value && provider.contextual) {
+      try {
+        const single = await provider.translate({
+          text: item.text,
+          targetLanguage: target.name,
+        })
+        value = usableTranslation(item.text, single.translation, target.code, payload.hint)
+      } catch (error) {
+        console.warn('[fanfan] single-text fallback translation failed:', error)
+      }
+    }
+
+    if (value) {
+      for (const index of item.indices) {
+        translations[index] = value
+        const key = keys[index]
+        if (key) toCache.push([key, value])
+      }
     }
   }
 
@@ -162,9 +216,20 @@ export async function handleTranslatePage(
   return { translations: translations.map((value) => value ?? '') }
 }
 
-function usableTranslation(source: string, value: string | null, targetCode: string): string | null {
+function usableTranslation(
+  source: string,
+  value: string | null,
+  targetCode: string,
+  hint?: string,
+): string | null {
   if (value === null) return null
   const repaired = repairOmissions(source, removeSourceEcho(source, value, targetCode)).trim()
-  if (!repaired || isRedundantTranslation(source, repaired)) return null
+  if (
+    !repaired ||
+    isRedundantTranslation(source, repaired) ||
+    isContaminatedTranslation(source, repaired, hint)
+  ) {
+    return null
+  }
   return repaired
 }

@@ -1,4 +1,5 @@
 import { conformLineShape, isRedundantTranslation, repairOmissions } from '@/shared/language.ts'
+import { isContaminatedTranslation } from '@/shared/translationGuard.ts'
 import {
   directText,
   SEGMENT_SOURCE_CLASS,
@@ -152,8 +153,13 @@ export function fillSlot(element: Element, source: string, translation: string):
   if (!slot) return 'rejected'
 
   // Last line of defence against the failure that makes a page look
-  // vandalised: a "translation" that says exactly what the original said.
-  if (!translation.trim() || isRedundantTranslation(source, translation)) {
+  // vandalised: a "translation" that repeats the source or leaks prompt/page
+  // context into the paragraph slot.
+  if (
+    !translation.trim() ||
+    isRedundantTranslation(source, translation) ||
+    isContaminatedTranslation(source, translation, document.title)
+  ) {
     clearSlot(element)
     return 'rejected'
   }

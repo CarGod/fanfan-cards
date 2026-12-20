@@ -142,8 +142,8 @@ export class GeminiProvider implements AIProvider {
 
   async translateBatch(input: TranslateBatchInput, signal?: AbortSignal): Promise<string[]> {
     const raw = await this.generate({
-      system: batchTranslateSystemPrompt(input.targetLanguage),
-      user: buildBatchTranslatePrompt(input.texts, input.hint),
+      system: batchTranslateSystemPrompt(input.targetLanguage, input.hint),
+      user: buildBatchTranslatePrompt(input.texts),
       schema: BATCH_TRANSLATION_JSON_SCHEMA,
       maxTokens: 8000,
       signal,
