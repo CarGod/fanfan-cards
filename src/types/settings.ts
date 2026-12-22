@@ -171,7 +171,7 @@ export const settingsSchema = z.object({
   fanfanHighlightStyle: z.enum(['wash', 'underline']).default('wash'),
 
   /**
-   * 翻翻模式高亮主题。六套主题都有独立的亮色与深色色值；页面深浅仍由实际底色测量，
+   * 翻翻模式高亮主题。各套主题都有独立的亮色与深色色值；页面深浅仍由实际底色测量，
    * 这里仅决定使用哪一组色相与强度。
    */
   fanfanPalette: z.preprocess(

@@ -33,8 +33,20 @@ const STYLE_ID = 'fanfan-page-translation-style'
 
 // The highlighter measures the page when active. Otherwise the shadow host holds its tone.
 const dark = `:is([data-fanfan-backdrop="dark"], :has(> #${CONTENT_HOST_ID}[data-page-tone="dark"]))`
+const winter = `html:has(> #${CONTENT_HOST_ID}[data-edition="christmas"])`
 const marks = `:is(.${HOVER_CLASS}, .${TRANSLATION_CLASS})`
 const active = `:is(.${TRANSLATION_CLASS}:hover, .${HOVER_CLASS} + .${TRANSLATION_CLASS})`
+
+// Keep the 10px marker on the line endpoint, outside the text and selection.
+function snowflake(stroke: string, paper: string, rim: string): string {
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">
+    <circle cx="12" cy="12" r="11" fill="${paper}" stroke="${rim}" stroke-width="1.2"/>
+    <path d="M12 2.5v19M3.8 7.25l16.4 9.5M20.2 7.25l-16.4 9.5M9 5l3 2.5L15 5M9 19l3-2.5 3 2.5"
+      transform="translate(3 3) scale(.75)" stroke="${stroke}" fill="none"
+      stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+  </svg>`
+  return `url("data:image/svg+xml,${encodeURIComponent(svg)}")`
+}
 
 const CSS = `
 .${SEGMENT_SOURCE_CLASS} { display: contents !important; }
@@ -49,6 +61,32 @@ html${dark} ${marks} {
   --ara-line: rgba(242, 107, 58, 0.34);
   --ara-line-active: rgba(242, 107, 58, 0.72);
 }
+${winter} ${marks} {
+  --ara-line: rgba(31, 94, 73, 0.34);
+  --ara-line-active: rgba(31, 94, 73, 0.80);
+  --ara-wash: rgba(31, 94, 73, 0.045);
+  --ara-spark: #b8332a;
+  --ara-flake: ${snowflake('#b8332a', '#fff', '#c7d8cf')};
+}
+${winter}${dark} ${marks} {
+  --ara-line: rgba(67, 181, 141, 0.36);
+  --ara-line-active: rgba(229, 169, 78, 0.82);
+  --ara-wash: rgba(67, 181, 141, 0.06);
+  --ara-spark: #e5a94e;
+  --ara-flake: ${snowflake('#e5a94e', '#161f1c', '#394d46')};
+}
+${winter}:not([data-fanfan-translation-mode="translation-only"]) ${active}:not([data-ara-inline], .ara-translation-pending)::before {
+  position: absolute;
+  content: "";
+  left: -5.5px;
+  top: -4px;
+  width: 10px;
+  height: 10px;
+  pointer-events: none;
+  user-select: none;
+  background: var(--ara-flake) center/contain no-repeat;
+}
+
 .${HOVER_CLASS} {
   box-shadow: inset 2px 0 var(--ara-line-active) !important;
   background-color: var(--ara-wash) !important;

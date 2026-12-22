@@ -105,5 +105,18 @@
   },
   "content_security_policy": {
     "extension_pages": "script-src 'self' 'wasm-unsafe-eval'; object-src 'self'"
-  }
+  },
+  "web_accessible_resources": [
+    {
+      "resources": [
+        "christmas-assets/santa-hat-cap.png",
+        "christmas-assets/holly-pine-corner.png",
+        "christmas-assets/snow-cap-edge.svg"
+      ],
+      "matches": [
+        "http://*/*",
+        "https://*/*"
+      ]
+    }
+  ]
 }

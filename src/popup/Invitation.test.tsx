@@ -6,19 +6,14 @@ import { createMemoryAdapter, setStorageAdapter } from '@/storage/area.ts'
 import { getSettings } from '@/storage/repositories/settingsRepo.ts'
 import { Popup } from './Popup.tsx'
 
-// Exercise invitation behaviour independently of the seasonal artwork rollout.
-vi.mock('@/shared/theme.ts', async importOriginal => ({
-  ...await importOriginal<typeof import('@/shared/theme.ts')>(),
-  CHRISTMAS_VISUALS_ENABLED: true,
-  isChristmasSeason: () => true,
-}))
-
 afterEach(() => {
+  vi.useRealTimers()
   vi.unstubAllGlobals()
   setStorageAdapter(null)
 })
 
 it.each(['.icon-btn', '.ff-xmas-banner-cta'])('never shows the invitation again after %s', async selector => {
+  vi.useFakeTimers({ now: new Date(2026, 11, 15, 8) })
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   vi.stubGlobal('chrome', { tabs: { query: async () => [] } })
   setStorageAdapter(createMemoryAdapter())
@@ -26,9 +21,12 @@ it.each(['.icon-btn', '.ff-xmas-banner-cta'])('never shows the invitation again 
   const root = createRoot(el)
   await act(async () => root.render(<Popup />))
   const banner = el.querySelector('.popup-prompt[data-open=true]')!
+  expect(banner.querySelector('img')?.src).toContain('christmas-assets/christmas-tree-card.png')
+  expect(el.querySelector('.popup-scenery')).toBeNull()
   await act(async () => banner.querySelector<HTMLButtonElement>(selector)!.click())
   expect(await getSettings()).toMatchObject({
     christmasPromptDismissed: true,
+    fanfanPalette: selector === '.icon-btn' ? 'warmField' : 'winterPine',
     themeEdition: selector === '.icon-btn' ? 'default' : 'christmas',
   })
   await act(async () => root.render(null))

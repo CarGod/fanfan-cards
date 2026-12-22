@@ -1,7 +1,7 @@
 import { getConfigState } from '@/configuration/state.ts'
 import { useEffect, useMemo, useState } from 'react'
 import './popup.css'
-import { CHRISTMAS_VISUALS_ENABLED, applyEdition, editionPatch, isChristmasSeason } from '@/shared/theme.ts'
+import { applyEdition, editionPatch, isChristmasSeason } from '@/shared/theme.ts'
 import { SegmentedControl, Toggle } from '@/components/index.tsx'
 import { BookmarkIcon, BrandMark, CloseIcon, SettingsIcon } from '@/components/icons.tsx'
 import { useActivity, useEntries, useSettings } from '@/components/hooks.ts'
@@ -17,13 +17,14 @@ const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.userAgent)
 
 type PageStatus = { translating?: boolean; hasVideo?: boolean; translated?: number; hits?: number }
 
-function SeasonIcon({ active, gift = false }: { active: boolean; gift?: boolean }) {
+function SeasonIcon({ active }: { active: boolean }) {
+  if (!active) return <img src="/christmas-assets/santa-hat.png" alt="" width="16" height="13" />
   return (
-    <svg width={gift ? 16 : 12} height={gift ? 16 : 12} viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
-      {active
-        ? <path fill="var(--xmas-gold-star, currentColor)" d="M10 1Q11 11 20 12Q11 13 10 23Q9 13 0 12Q9 11 10 1M20 0Q20 4 24 5Q20 6 20 10Q19 6 16 5Q19 4 20 0" />
-        : <path stroke="var(--success)" strokeWidth="2" d="m12 2-7 10h4l-6 6h18l-6-6h4L12 2Zm0 16v4" />}
-      {gift && <g fill="var(--danger)"><circle cx="18" cy="9" r="2.5"/><circle cx="21" cy="13" r="2"/></g>}
+    <svg width="13" height="13" viewBox="0 0 24 24" aria-hidden="true" fill="none"
+      stroke="var(--xmas-gold-star)" strokeWidth="2" strokeLinecap="round">
+      {[0, 60, 120, 180, 240, 300].map(angle => (
+        <path key={angle} transform={`rotate(${angle} 12 12)`} d="M12 12V2M9 4l3 3 3-3" />
+      ))}
     </svg>
   )
 }
@@ -52,7 +53,7 @@ export function Popup() {
   const [pending, setPending] = useState<Partial<Settings> | null>(null)
   const edition = pending?.themeEdition ?? settings.themeEdition
   const christmas = edition === 'christmas'
-  const showPrompt = CHRISTMAS_VISUALS_ENABLED && !readingSettings && !christmas && isChristmasSeason() &&
+  const showPrompt = !readingSettings && !christmas && isChristmasSeason() &&
     !(pending?.christmasPromptDismissed ?? settings.christmasPromptDismissed)
   async function changeEdition(patch: Partial<Settings>) {
     if (pending) return
@@ -179,19 +180,25 @@ export function Popup() {
   const unavailable = tabId === null || needsReload || switching
   const shortcut = shortcuts['translate-page']
   return (
-    <div className="popup ff-xmas-ribbon-card">
+    <div className="popup" lang={language}>
+      {christmas && <div aria-hidden="true" className="popup-scenery">
+        <div className="ff-snowfall-layer" />
+        <div className="ff-snow-cap" />
+        <div className="ff-holly-corner" />
+      </div>}
       <header className="popup-head">
+        {christmas && <div aria-hidden="true" className="ff-fairy-lights" />}
         <button className="popup-about" title={t('popup.about')} onClick={() => {
           void chrome.tabs.create({ url: aboutUrl(language) })
           window.close()
-        }}><BrandMark size={24} />{t('app.name')}</button>
+        }}><BrandMark size={christmas ? 28 : 24} />{t('app.name')}</button>
         <span className="popup-model" data-ready={ready}
           title={providerLabel(provider) + (ready ? '' : t('popup.provider.no_key'))}>
-          <span>{providerLabel(provider)}</span>
+          <span>{language === 'en' && provider.id === 'google' ? 'Google' : providerLabel(provider)}</span>
         </span>
         <button className="ff-xmas-switch-pill" aria-pressed={christmas} disabled={!!pending || readingSettings}
           onClick={toggleEdition}>
-          <SeasonIcon active={christmas} />{t(christmas ? (CHRISTMAS_VISUALS_ENABLED ? 'popup.season.on' : 'popup.season.selected') : 'popup.season.off')}
+          <SeasonIcon active={christmas} />{t(christmas ? 'popup.season.on' : 'popup.season.off')}
         </button>
         <button className="icon-btn" aria-label={t('popup.action.open_settings')}
           title={`${t('popup.action.open_settings')} · v${version}`} onClick={openSettings}>
@@ -200,7 +207,7 @@ export function Popup() {
       </header>
       <div className="popup-prompt" data-open={showPrompt} inert={!showPrompt}>
         <div><div className="ff-xmas-update-banner">
-          <SeasonIcon active={false} gift />
+          {showPrompt && <img src="/christmas-assets/christmas-tree-card.png" alt="" width="18" height="30" />}
           <span>{t('popup.season.intro')}</span>
           <button className="ff-xmas-banner-cta" onClick={toggleEdition}>{t('popup.season.try')}</button>
           <button className="icon-btn" aria-label={t('popup.season.dismiss')}

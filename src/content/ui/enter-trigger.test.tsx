@@ -98,6 +98,7 @@ describe('划完词按回车', () => {
     await select('industry')
     expect(trigger()).not.toBeNull()
     expect(trigger()!.querySelector('kbd')).not.toBeNull()
+    expect(trigger()!.querySelector('.trigger-mark[aria-hidden="true"] .ff-santa-hat')).not.toBeNull()
   })
 
   it('按下就解释，不用去够鼠标', async () => {

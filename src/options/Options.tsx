@@ -307,6 +307,7 @@ export function Options() {
     history.replaceState(null, '', `#${next}`)
   }
 
+  const edition = pendingEdition ?? settings.themeEdition
   const syncStatus = configState?.mode === 'manual' ? 'local'
     : ['saved', 'restored', 'empty'].includes(configState?.status ?? '') ? 'sync' : 'attention'
   const version = chrome.runtime?.getManifest?.().version
@@ -315,7 +316,11 @@ export function Options() {
     <div className="options">
       <ProviderNotice inline />
       <div className="options-head">
-        <BrandMark size={26} />
+        {edition === 'christmas' && <>
+          <span className="options-snow-stage" aria-hidden />
+          <span className="options-garland" aria-hidden />
+        </>}
+        <BrandMark size={28} />
         <h1>{t('options.title', { name: t('app.name') })}</h1>
         {/*
           界面语言放在页头，不放进某个分类里。
@@ -539,7 +544,7 @@ export function Options() {
       {category === 'reading' ? (
       <section className="card section-card reading-settings">
         <div className="section-title">{t('options.layout.theme')}</div>
-        <EditionPicker value={pendingEdition ?? settings.themeEdition} onChange={next => void changeEdition(next)} />
+        <EditionPicker value={edition} onChange={next => void changeEdition(next)} />
         <div className="section-title">{t('options.layout.reading')}</div>
 
         <div className="row-between">
@@ -815,7 +820,7 @@ export function Options() {
           </div>
           <div className="preview-paper" aria-live="polite">
             <span className="faint">{providerLabel(meta)} · {config.model.trim() || meta.defaultModel || t('options.test.official_sdk')}</span>
-            <div className="preview-lookup ff-xmas-ribbon-card">
+            <div className="preview-lookup">
               <div className="preview-lemma"><strong>{test.kind === 'ok' ? test.word : quote.word}</strong></div>
               <div className="faint">{t('options.test.quote', {
                 text: quote.text, author: 'authorKey' in quote ? t(quote.authorKey) : quote.author,

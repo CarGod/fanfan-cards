@@ -115,6 +115,14 @@ const highlighter = new SavedWordHighlighter()
  */
 const FANFAN_PROMPT_KEY = 'ara:fanfanPromptSeen'
 
+// A shadow stylesheet resolves relative URLs against the article, not the
+// extension. Only expose the three images that actually decorate reading UI.
+const READING_ORNAMENTS = {
+  '--xmas-asset-hat': 'santa-hat-cap.png',
+  '--xmas-asset-holly': 'holly-pine-corner.png',
+  '--xmas-asset-snow-edge': 'snow-cap-edge.svg',
+} as const
+
 /**
  * Same lifetime, same reason. Its key comes from settings, so it is told about
  * changes rather than rebuilt — rebuilding would drop the listeners mid-hover.
@@ -191,6 +199,14 @@ export function App({ host }: { host: HTMLElement }) {
 
   useLayoutEffect(() => {
     host.dataset.edition = settings.themeEdition
+    if (settings.themeEdition !== 'christmas' || !isExtensionAlive() || !chrome.runtime.getURL) return
+    for (const [key, file] of Object.entries(READING_ORNAMENTS)) {
+      const url = chrome.runtime.getURL(`christmas-assets/${file}`)
+      host.style.setProperty(key, `url("${url}")`)
+    }
+    return () => {
+      for (const key of Object.keys(READING_ORNAMENTS)) host.style.removeProperty(key)
+    }
   }, [host, settings.themeEdition])
 
   // While highlights are enabled they already measure the actual page backdrop.
@@ -1024,7 +1040,10 @@ export function App({ host }: { host: HTMLElement }) {
             onMouseDown={(event) => event.preventDefault()}
             onClick={() => void explain(phase.snapshot)}
           >
-            <BrandMark size={16} className="mark" />
+            <span className="trigger-mark" aria-hidden="true">
+              <BrandMark size={16} className="mark" />
+              <span className="ff-santa-hat" />
+            </span>
             <span>{truncate(phase.snapshot.text, 18)}</span>
             <span className="hint">{t('card.trigger.explain')}</span>
             {/*

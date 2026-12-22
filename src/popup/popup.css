@@ -73,18 +73,29 @@
 .popup-prompt > div { overflow: hidden; }
 .ff-xmas-update-banner {
   height: 36px;
-  padding: 0 6px 0 10px;
-  background: var(--warning-soft);
-  color: var(--text);
-  border: 1px solid color-mix(in srgb, var(--warning) 25%, transparent);
+  position: relative;
+  overflow: hidden;
+  padding: 3px 6px 0 8px;
+  color: #fffdf8;
+  background: linear-gradient(95deg, #163f31, #1f5744 58%, #284c3e);
   border-radius: 11px;
   font-size: 11.5px;
   font-weight: 600;
 }
-.ff-xmas-update-banner .icon-btn { width: 20px; height: 20px; }
+.ff-xmas-update-banner::before {
+  content: '';
+  position: absolute;
+  inset: 0 0 auto;
+  height: 6px;
+  background: url('/christmas-assets/snow-cap-edge.svg') center top / 100% 100% no-repeat;
+  pointer-events: none;
+  user-select: none;
+}
+.ff-xmas-update-banner .icon-btn { width: 20px; height: 20px; color: inherit; }
+.ff-xmas-update-banner .icon-btn:hover { background: rgb(255 255 255 / 15%); }
 .ff-xmas-banner-cta {
-  background: var(--primary);
-  color: var(--primary-text);
+  background: linear-gradient(180deg, #ffe299, #e7ae4c);
+  color: #16221d;
   margin-left: auto;
   font-size: 11px;
   font-weight: 650;
@@ -174,4 +185,57 @@
 @media (prefers-reduced-motion: reduce) {
   .popup-prompt { transition: none; }
   .popup-hero[data-active="true"] strong::before { animation: none; }
+}
+
+.popup-scenery, .popup-scenery > *, .popup-head .ff-fairy-lights,
+.ff-xmas-update-banner img, .ff-xmas-switch-pill :is(svg, img) {
+  pointer-events: none;
+  user-select: none;
+}
+.popup-scenery {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+}
+.popup-scenery > * { position: absolute; }
+.popup-scenery .ff-snowfall-layer {
+  inset: -36px 0 0;
+  background: url('/christmas-assets/snowflakes-overlay.svg') center / cover;
+  animation: popup-snow 18s ease-in-out infinite alternate;
+  opacity: .58;
+}
+.popup-scenery .ff-snow-cap {
+  inset: 0 0 auto;
+  height: 14px;
+  background: url('/christmas-assets/snow-cap-edge.svg') center top / 100% 100% no-repeat;
+  z-index: 4;
+}
+.popup-scenery .ff-holly-corner {
+  top: -2px;
+  right: -1px;
+  width: 40px;
+  height: 40px;
+  background: url('/christmas-assets/holly-pine-corner.png') top right / contain no-repeat;
+  z-index: 5;
+}
+.popup-scenery ~ * { position: relative; }
+.popup-scenery + .popup-head {
+  padding: 4px 30px 14px 0;
+  gap: 4px;
+}
+.popup-head .icon-btn { flex: none; }
+.popup[lang="en"] .popup-about { font-size: 12px; gap: 3px; }
+.popup[lang="en"] :is(.popup-model, .ff-xmas-switch-pill) { padding-inline: 5px; gap: 3px; }
+.popup-head .ff-fairy-lights {
+  position: absolute;
+  inset: auto 0 -6px;
+  height: 21px;
+  background: url('/christmas-assets/fairy-lights-garland.svg') center / 100% 100% no-repeat;
+  animation: popup-glow 4.6s ease-in-out infinite;
+  z-index: 3;
+}
+@keyframes popup-snow { from { transform: translateY(0); } to { transform: translateY(36px); } }
+@keyframes popup-glow { 50% { opacity: .82; filter: drop-shadow(0 1px 4px var(--xmas-bulb-amber)); } }
+@media (prefers-reduced-motion: reduce) {
+  .popup-scenery .ff-snowfall-layer, .popup-head .ff-fairy-lights { animation: none; }
 }

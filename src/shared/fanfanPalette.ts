@@ -1,4 +1,3 @@
-import { CHRISTMAS_VISUALS_ENABLED } from './theme.ts'
 import type { paletteMessages } from './paletteMessages.ts'
 
 /**
@@ -139,20 +138,28 @@ export const FANFAN_PALETTES: Readonly<Record<FanfanPaletteId, FanfanPaletteDefi
       'rgba(167, 166, 164, 0.09)',
     ],
   },
-  // Reserve the persisted id without enabling unfinished seasonal artwork.
   winterPine: {
-    ...WARM_FIELD,
     id: 'winterPine',
     labelKey: 'fanfan.palette.winter_pine',
     summaryKey: 'fanfan.palette.winter_pine.summary',
     seasonalEdition: 'christmas',
+    light: [
+      'rgba(184, 51, 42, 0.17)',
+      'rgba(194, 133, 43, 0.17)',
+      'rgba(31, 94, 73, 0.15)',
+      'rgba(104, 124, 114, 0.10)',
+    ],
+    dark: [
+      'rgba(226, 98, 88, 0.25)',
+      'rgba(229, 169, 78, 0.21)',
+      'rgba(67, 181, 141, 0.18)',
+      'rgba(148, 170, 160, 0.11)',
+    ],
   },
 }
 
 export const FANFAN_PALETTE_LIST: readonly FanfanPaletteDefinition[] =
-  FANFAN_PALETTE_IDS
-    .map((id) => FANFAN_PALETTES[id])
-    .filter((palette) => !palette.seasonalEdition || CHRISTMAS_VISUALS_ENABLED)
+  FANFAN_PALETTE_IDS.map((id) => FANFAN_PALETTES[id])
 
 export function isFanfanPaletteId(value: unknown): value is FanfanPaletteId {
   return typeof value === 'string' && FANFAN_PALETTE_IDS.some((id) => id === value)

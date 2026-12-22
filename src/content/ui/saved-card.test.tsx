@@ -75,6 +75,15 @@ afterEach(() => {
   container.remove()
 })
 
+it('keeps decorative roof nodes separate from reading text and interactive controls', () => {
+  render(entry())
+  const roof = container.querySelectorAll('.card > .ff-snow-cap, .card > .ff-holly-corner')
+  expect(roof).toHaveLength(2)
+  for (const item of roof) expect(item.getAttribute('aria-hidden')).toBe('true')
+  expect(container.querySelectorAll('.card-head .icon-btn')).toHaveLength(2)
+  expect(container.querySelector('.card-body [class*="snow"]')).toBeNull()
+})
+
 describe('例句与翻译', () => {
   it('把当初收藏时的那句原文和它的翻译一起显示出来', () => {
     render(entry())

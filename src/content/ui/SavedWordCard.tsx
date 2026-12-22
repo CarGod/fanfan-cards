@@ -5,7 +5,7 @@ import { highlightInSentence } from '@/app/Excerpt.tsx'
 import { BookmarkIcon, CloseIcon } from '@/components/icons.tsx'
 import { useI18n } from '@/i18n/react.ts'
 import { SenseList } from '@/components/index.tsx'
-import { SpeakButton, ContextNote } from './WordCard.tsx'
+import { SpeakButton, ContextNote, CardRoof } from './WordCard.tsx'
 
 /**
  * 翻翻模式点开的那张卡。
@@ -62,7 +62,8 @@ export function SavedWordCard({
   )
 
   return (
-    <div className="card ff-xmas-ribbon-card" role="dialog" aria-label={t('card.aria.dialog', { word: entry.word })}>
+    <div className="card" role="dialog" aria-label={t('card.aria.dialog', { word: entry.word })}>
+      <CardRoof />
       <header className="card-head">
         <div className="headline">
           <div className="word-row">

@@ -1078,3 +1078,14 @@ button:active:not(:disabled) { transform: translateY(1px); }
   button, .toggle::after, .select-caret, .select-trigger { transition: none !important; }
   button:active:not(:disabled) { transform: none; }
 }
+
+:root[data-edition="christmas"] .ff-brand:not(.edition-classic-brand) {
+  background: url('/christmas-assets/santa-hat-badge.png') center / contain no-repeat;
+  pointer-events: none;
+  user-select: none;
+}
+:root[data-edition="christmas"] .ff-brand:not(.edition-classic-brand) > * { display: none; }
+
+:root[data-switching-edition] :is(button, .btn, .segmented, .toggle, .select-trigger) {
+  transition-duration: 0ms !important;
+}

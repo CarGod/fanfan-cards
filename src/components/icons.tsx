@@ -173,7 +173,7 @@ export function BrandMark({ size = 26, className, mono = false }: MarkProps) {
   }
 
   return (
-    <svg {...svg}>
+    <svg {...svg} className={className ? `ff-brand ${className}` : 'ff-brand'}>
       <path d={CARD} fill="var(--ff-mark-flame, #FF6A3D)" />
       <path d="M18 10q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="var(--ff-mark-star, transparent)" />
       {size >= 24 ? (

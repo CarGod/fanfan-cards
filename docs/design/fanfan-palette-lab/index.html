@@ -18,7 +18,7 @@
       <aside class="decision" aria-label="设计结论">
         <small>建议结论</small>
         <strong>四档保留，暗色网页专门增强</strong>
-        <p>提供六套一眼可分的综合色调；将“已掌握”隐藏作为显著开关。颜色只是冗余线索，真正的顺序来自档位名称与强度持续衰减。</p>
+        <p>提供七套一眼可分的综合色调；将“已掌握”隐藏作为显著开关。颜色只是冗余线索，真正的顺序来自档位名称与强度持续衰减。</p>
       </aside>
     </header>
 
@@ -65,16 +65,16 @@
     <section class="review">
       <div class="section-title"><h2>设计评审</h2><p>这里评估的是覆盖在任意第三方网页上的半透明背景，而不是插件自身界面中的固定色块。网页原本的字号、字色和底色不可控，因此“轻”比“艳”更重要。</p></div>
       <div class="review-grid">
-        <article class="review-card"><b>01 · 语义</b><h3>同一综合色调内，强度表达注意力需求</h3><p>陌生不是错误，掌握也不是成功通知。六套主题用不同色彩气质表达个人偏好；每套内部都由明确逐步退到安静，不依赖红绿交通灯语义。</p></article>
+        <article class="review-card"><b>01 · 语义</b><h3>同一综合色调内，强度表达注意力需求</h3><p>陌生不是错误，掌握也不是成功通知。七套主题用不同色彩气质表达个人偏好；每套内部都由明确逐步退到安静，不依赖红绿交通灯语义。</p></article>
         <article class="review-card"><b>02 · 可访问性</b><h3>颜色不能是唯一信息</h3><p>设置中必须同时展示“陌生 / 学习中 / 熟悉 / 已掌握”名称，并用强度顺序作第二线索。Windows 强制颜色模式应交给系统 Highlight/HighlightText。</p></article>
         <article class="review-card"><b>03 · 明暗适配</b><h3>暗色不是把亮色原样搬过去</h3><p>每套主题分别求解亮暗值，在白、米白、浅灰和三种常见近黑底上验收。所有格子都保留至少 7:1 的典型正文对比。</p></article>
         <article class="review-card"><b>04 · 档位数量</b><h3>保留四档，但允许第四档退出</h3><p>四档与“陌生 / 学习中 / 熟悉 / 掌握”的复习模型一一对应，不需要额外映射。三档会挤掉中间反馈，五档则超过用户稳定辨认的粒度。第四档默认可见以保持升级连续性，但应可隐藏。</p></article>
-        <article class="review-card"><b>05 · 验收门槛</b><h3>用定量底线守住层级与差异</h3><p>新词对底约 1.25:1 以上，原正文对比保留至少 60%。各档不透明度逐级降低，末档最淡。相邻档位 ΔEOK 大于 .01。</p></article>
+        <article class="review-card"><b>05 · 验收门槛</b><h3>用定量底线守住层级与差异</h3><p>新词对底约 1.25:1 以上，原正文对比保留至少 60%。常规主题不透明度逐级降低，节日主题兼用色相，末档最淡。相邻档位 ΔEOK 大于 .01。</p></article>
         <article class="review-card"><b>06 · 使用边界</b><h3>指标是安全网，不是任意网页保证</h3><p>当网页使用图片、渐变、透明层或极端底色时，实际合成结果仍会变化。因此不声称在任意网页都符合 WCAG，插件仍应测量实际背景。</p></article>
         <article class="review-card recommend">
-          <div><b>生产默认</b><h3>使用「琥珀灯影」</h3><p>橙金到麦褐的坡道最符合“从需要注意到可以放下”的直觉；它是六套方案的默认，但不承担品牌色任务。</p></div>
-          <div><b>插件设置建议</b><p>提供 6 个整套主题，不开放 8 个独立拾色器。自由调色会轻易破坏亮暗适配与层级顺序；极端底色、图片和渐变不可控，不声称在任意网页都符合 WCAG。</p><div class="token-box">type FanfanPalette = {
-  id: 'warmField' | 'ultramarineNote' | 'tundraBreeze'
+          <div><b>生产默认</b><h3>使用「琥珀灯影」</h3><p>橙金到麦褐的坡道最符合“从需要注意到可以放下”的直觉；它是七套方案的默认，但不承担品牌色任务。</p></div>
+          <div><b>插件设置建议</b><p>提供 7 个整套主题，不开放 8 个独立拾色器。自由调色会轻易破坏亮暗适配与层级顺序；极端底色、图片和渐变不可控，不声称在任意网页都符合 WCAG。</p><div class="token-box">type FanfanPalette = {
+  id: 'warmField' | 'ultramarineNote' | 'tundraBreeze' | 'winterPine'
     | 'mintForest' | 'cherryCloud' | 'mistStudy'
   light: readonly [string, string, string, string]
   dark: readonly [string, string, string, string]

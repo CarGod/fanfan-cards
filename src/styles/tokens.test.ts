@@ -52,10 +52,15 @@ function resolve(map: Map<string, string>, name: string, depth = 0): string {
   return value
 }
 
-const tokens = stripComments(read('./design-token.css'))
-function theme(dark: boolean) {
+const tokens = stripComments(read('./design-token.css')).replace(/@import[^;]+;/g, '')
+const winterTokens = stripComments(read('./christmas.css'))
+function theme(dark: boolean, christmas = false) {
   const map = new Map<string, string>()
-  for (const rule of rules(tokens)) {
+  // The edition selectors outrank the base :root, with matching specificity
+  // to the subsequent system / manual night selectors.
+  const base = rules(tokens).filter(r => !r.selector.includes('data-theme'))
+  const night = rules(tokens).filter(r => r.selector.includes('data-theme'))
+  for (const rule of [...base, ...(christmas ? rules(winterTokens) : []), ...night]) {
     if (!rule.selector.includes(':host') || !rule.selector.startsWith(':root')) continue
     if (rule.selector.includes(':not') || (rule.selector.includes('data-theme') && !dark)) continue
     for (const [name, value] of declarations(rule.body)) map.set(name, value)
@@ -77,6 +82,26 @@ for (const status of ['danger', 'warning', 'success', 'info']) {
 for (let i = 0; i < 4; i++) pairs.push([`level-${i}`, 'surface', 3])
 
 for (const dark of [false, true]) {
+  describe(`Christmas ${dark ? 'dark' : 'light'}`, () => {
+    const map = theme(dark, true)
+    it('uses winter colors and keeps the full primary gradient at AAA', () => {
+      const expected = dark ? '#E5A94E' : '#1F5E49'
+      expect(resolve(map, '--primary')).toBe(expected)
+      const stops = map.get(dark ? '--night-primary-gradient' : '--primary-gradient')!.match(/#[a-f0-9]{6}/gi)!
+      expect(stops).toHaveLength(2)
+      for (const stop of [expected, ...stops]) {
+        expect(contrast(resolve(map, '--primary-text'), stop)).toBeGreaterThanOrEqual(7)
+      }
+    })
+    const holidayPairs: typeof pairs = [
+      ...pairs, ['primary-ink','context-bg',7], ['xmas-berry','surface',4.5],
+      ['xmas-gold','surface',4.5], ['xmas-pine-accent','surface',4.5],
+      ['toggle-knob','xmas-pine-accent',3],
+    ]
+    it.each(holidayPairs)('%s on %s meets %s:1', (fg, bg, min) => {
+      expect(contrast(resolve(map, '--' + fg), resolve(map, '--' + bg))).toBeGreaterThanOrEqual(min)
+    })
+  })
   describe(`classic ${dark ? 'dark' : 'light'}`, () => {
     const map = theme(dark)
     it('binds the correct button and guarantees contrast across its gradient', () => {
@@ -98,6 +123,9 @@ it('applies the full dark palette to system and manual dark mode, including shad
   const blocks = rules(tokens).filter(r => r.selector.startsWith(':root') && r.selector.includes('data-theme'))
   expect(blocks).toHaveLength(2)
   expect(declarations(blocks[0]!.body)).toEqual(declarations(blocks[1]!.body))
+  const seasonal = rules(winterTokens)
+  expect(seasonal.every(r => r.selector.includes(':host([data-edition="christmas"]'))).toBe(true)
+  expect(declarations(seasonal[1]!.body)).toEqual(declarations(seasonal[2]!.body))
   expect(tokens).not.toMatch(/--accent|--ff-violet/)
 })
 

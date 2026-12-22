@@ -35,6 +35,16 @@ interface Props {
   onClose: () => void
 }
 
+/** The same top edge stays in place across loading, success and saved states. */
+export function CardRoof() {
+  return (
+    <>
+      <span className="ff-snow-cap" aria-hidden="true" />
+      <span className="ff-holly-corner" aria-hidden="true" />
+    </>
+  )
+}
+
 export function WordCard({
   sourceUrl,
   selection,
@@ -63,7 +73,8 @@ export function WordCard({
   const isSentence = explanation.kind === 'sentence'
 
   return (
-    <div className="card ff-xmas-ribbon-card" role="dialog" aria-label={t('card.aria.dialog', { word: explanation.word })}>
+    <div className="card" role="dialog" aria-label={t('card.aria.dialog', { word: explanation.word })}>
+      <CardRoof />
       <header className="card-head">
         <div className="headline">
           <div className="word-row">
@@ -249,7 +260,8 @@ export function ContextNote({ text, saved }: { text: string; saved?: boolean }) 
 export function CardSkeleton({ word, onClose }: { word: string; onClose: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="card ff-xmas-ribbon-card" role="status" aria-live="polite">
+    <div className="card" role="status" aria-live="polite">
+      <CardRoof />
       <header className="card-head">
         <div className="headline">
           <div className="word">{word}</div>
@@ -299,7 +311,8 @@ export function CardError({
 }) {
   const { t } = useI18n()
   return (
-    <div className="card ff-xmas-ribbon-card" role="alert">
+    <div className="card" role="alert">
+      <CardRoof />
       <header className="card-head">
         <div className="headline">
           <div className="word">{word}</div>

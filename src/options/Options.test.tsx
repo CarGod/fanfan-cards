@@ -6,6 +6,7 @@ import { setLanguage } from '@/i18n/index.ts'
 import { createMemoryAdapter, setStorageAdapter } from '@/storage/area.ts'
 import { editionPatch } from '@/shared/theme.ts'
 import { Options } from './Options.tsx'
+import { readFileSync } from 'node:fs'
 import { downloadText } from '@/services/exportService.ts'
 import { getSettings, watchSettings, saveSettings } from '@/storage/repositories/settingsRepo.ts'
 import { storage } from '@/storage/area.ts'
@@ -78,7 +79,6 @@ describe('设置导航', () => {
     expect(container.querySelector('.fanfan-settings')).not.toBeNull()
   })
 })
-
 
 it('我的数据导出仅包含配置和密钥，不包含词卡、复习记录或缓存', async () => {
   await act(async () => {
@@ -212,13 +212,20 @@ it('persists an edition in one change and reflects a popup switch without reload
   const winter = container.querySelector<HTMLButtonElement>('[data-choice=christmas]')!
   const classic = container.querySelector<HTMLButtonElement>('[data-choice=default]')!
   expect(classic.getAttribute('aria-checked')).toBe('true')
+  expect(classic.querySelector('.edition-classic-brand')).not.toBeNull()
+  expect(winter.textContent).toContain('冬夜松烛（圣诞限定）')
+  expect(winter.querySelectorAll('.edition-tree, .edition-hat-badge, .edition-snow-roof')).toHaveLength(3)
+  expect(container.querySelector('.options-garland')).toBeNull()
   await act(async () => winter.click())
   expect(document.documentElement.dataset.edition).toBe('christmas')
   const saved = await getSettings()
-  expect(saved).toMatchObject({ themeEdition: 'christmas', christmasPromptDismissed: true, fanfanPalette: 'warmField' })
+  expect(saved).toMatchObject({ themeEdition: 'christmas', christmasPromptDismissed: true, fanfanPalette: 'winterPine', previousFanfanPalette: 'warmField' })
+  expect(container.querySelectorAll('.options-head [aria-hidden=true]:is(.options-garland, .options-snow-stage)')).toHaveLength(2)
+  expect(container.querySelector('.settings-preview :is(.options-garland, .options-snow-stage, .edition-tree)')).toBeNull()
   expect(winter.getAttribute('aria-checked')).toBe('true')
-  expect(container.querySelector('aside')?.textContent).toContain('琥珀灯影')
+  expect(container.querySelector('aside')?.textContent).toContain('冬夜松烛')
   await act(async () => { await saveSettings(editionPatch(saved, 'default')) })
+  expect(container.querySelector('.options-garland, .options-snow-stage')).toBeNull()
   expect(classic.getAttribute('aria-checked')).toBe('true')
   expect(container.querySelector('aside')?.textContent).toContain('琥珀灯影')
   await navigateTo('翻翻高亮')
@@ -257,4 +264,47 @@ it('calls the configured model only on demand and clears the returned meaning on
   await clickLabel('小米 MiMo')
   expect(container.textContent).not.toContain('适应环境的能力')
   expect(send.mock.calls.filter(([message]) => message.type === 'provider/test')).toHaveLength(1)
+})
+
+it('switches the edition with the keyboard and restores the user’s custom highlight palette', async () => {
+  await navigateTo('网页与划词')
+  await act(async () => { await saveSettings({ fanfanPalette: 'mintForest' }) })
+  const winter = container.querySelector<HTMLButtonElement>('[data-choice=christmas]')!
+  const classic = container.querySelector<HTMLButtonElement>('[data-choice=default]')!
+  classic.focus()
+  await act(async () => {
+    classic.dispatchEvent(new KeyboardEvent('keydown', { key: 'ArrowRight', bubbles: true }))
+  })
+  expect(document.activeElement).toBe(winter)
+  expect(winter.tabIndex).toBe(0)
+  expect(classic.tabIndex).toBe(-1)
+  expect(await getSettings()).toMatchObject({ fanfanPalette: 'winterPine', previousFanfanPalette: 'mintForest' })
+  await act(async () => {
+    winter.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+  })
+  expect(document.activeElement).toBe(classic)
+  expect(document.documentElement.dataset.edition).toBe('default')
+  expect(await getSettings()).toMatchObject({ fanfanPalette: 'mintForest', christmasPromptDismissed: true })
+  expect(container.querySelector('.preview-paper')?.parentElement?.textContent).toContain('松烟青玉')
+})
+
+it('keeps decorative layers click-through and freezes both header animations for reduced motion', async () => {
+  const optionsCss = readFileSync('src/options/options.css', 'utf8')
+  const style = document.createElement('style')
+  style.textContent = optionsCss
+  document.head.append(style)
+  try {
+    await navigateTo('网页与划词')
+    await act(async () => container.querySelector<HTMLButtonElement>('[data-choice=christmas]')!.click())
+    const decorations = container.querySelectorAll('.edition-hat-badge, .edition-tree, .edition-snow-roof, .options-garland, .options-snow-stage')
+    expect(decorations).toHaveLength(5)
+    for (const decoration of decorations) {
+      const computed = getComputedStyle(decoration)
+      expect(computed.pointerEvents, decoration.className).toBe('none')
+      expect(computed.userSelect).toBe('none')
+    }
+    expect(optionsCss).toMatch(/@media \(prefers-reduced-motion: reduce\)\s*\{\s*\.options-snow-stage::before, \.options-garland \{ animation: none/)
+  } finally {
+    style.remove()
+  }
 })

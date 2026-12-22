@@ -89,7 +89,7 @@ const TEXT_CONTRAST_FLOOR = 7
 const SIGNATURE_MEAN_FLOOR = 0.013
 const SIGNATURE_CELL_FLOOR = 0.011
 
-describe('翻翻高亮常规与保留主题', () => {
+describe('翻翻高亮常规与限定主题', () => {
   it('可选主题与设计实验页逐通道一致', () => {
     const source = readFileSync(
       new URL('../../../docs/design/fanfan-palette-lab/palette-data.js', import.meta.url),
@@ -101,7 +101,7 @@ describe('翻翻高亮常规与保留主题', () => {
       PALETTES: Record<string, { light: string[]; dark: string[] }>
     }
 
-    expect(FANFAN_PALETTE_LIST).toHaveLength(6)
+    expect(FANFAN_PALETTE_LIST).toHaveLength(7)
     expect(Object.keys(lab.PALETTES)).toEqual(FANFAN_PALETTE_LIST.map(({ id }) => id))
     for (const { id } of FANFAN_PALETTE_LIST) {
       for (const backdrop of ['light', 'dark'] as const) {
@@ -165,9 +165,10 @@ describe('翻翻高亮常规与保留主题', () => {
   it('旧色板无损迁到群青，圣诞与下划线随实际页面变化', () => {
     expect(coerceFanfanPaletteId('wisteria' + 'Nocturne')).toBe('ultramarineNote')
     expect(coerceFanfanPaletteId('glacierBay')).toBe('ultramarineNote')
-    expect(highlightCss('light', true, 'winterPine')).toBe(highlightCss('light', true))
-    const lines = highlightCss('dark', false, 'warmField', 'underline')
-    expect(lines).toContain('underline dotted rgba(242, 112, 58, 0.92)')
+    expect(highlightCss('light', true, 'winterPine')).toContain('rgba(184, 51, 42, 0.17)')
+    expect(highlightCss('dark', true, 'winterPine')).toContain('rgba(148, 170, 160, 0.11)')
+    const lines = highlightCss('dark', false, 'winterPine', 'underline')
+    expect(lines).toContain('underline dotted rgba(226, 98, 88, 0.92)')
     expect(lines.match(/text-decoration-thickness: 1.5px/g)).toHaveLength(3)
     expect(lines).toContain('text-underline-offset: 3px')
     expect(lines).not.toContain('fanfan-saved-3')

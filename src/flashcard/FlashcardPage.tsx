@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Empty, LevelChip } from '@/components/index.tsx'
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from '@/components/icons.tsx'
-import { useEntries, useSettings } from '@/components/hooks.ts'
+import { computeStreak } from '@/storage/repositories/activityRepo.ts'
+import { useActivity, useEntries, useSettings } from '@/components/hooks.ts'
 import { speak } from '@/services/speech.ts'
 import { submitReview, undoReview, type ReviewRecord } from '@/services/reviewService.ts'
 import { type ReviewGrade, type VocabularyEntry } from '@/types/vocabulary.ts'
@@ -60,9 +61,9 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
   const finished = session !== null && index >= session.length
 
   const start = useCallback(
-    (allowAhead: boolean) => {
+    (allowAhead: boolean, limit = settings.dailyReviewGoal) => {
       const queue = buildReviewQueue(entries, {
-        limit: settings.dailyReviewGoal,
+        limit,
         allowAhead,
         mode: settings.reviewMode,
       })
@@ -222,6 +223,32 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
   }
 
   if (finished || session.length === 0) {
+    if (settings.themeEdition === 'christmas' && graded > 0) {
+      const extra = Math.min(10, entries.length)
+      return (
+        <div className="flash-wrap">
+          <section className="card flash-complete-card">
+            <span className="ff-snow-cap" aria-hidden="true" />
+            <h1>{t('study.winter.title')}</h1>
+            <div className="flash-tree" aria-hidden="true" />
+            <strong>{t('study.winter.lit', { count: graded })}</strong>
+            <Streak />
+            <button className="btn btn-primary" onClick={() => start(true, extra)}>
+              {t('study.winter.extra', { count: extra })}
+            </button>
+            <div className="row">
+              <button className="btn btn-ghost btn-sm" onClick={() => setSession(null)}>
+                {t('flashcard.done.back')}
+              </button>
+              <button className="btn btn-ghost btn-sm" onClick={() => onNavigate('#/dashboard')}>
+                {t('flashcard.done.dashboard')}
+              </button>
+            </div>
+          </section>
+        </div>
+      )
+    }
+
     return (
       <div className="flash-wrap">
         <div className="card">
@@ -288,7 +315,8 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
 
       <div className="flash-stage" key={index} ref={stage}>
         <div className="flash-card-3d" data-flipped={flipped} onClick={flip}>
-          <div className="flash-face-front ff-xmas-ribbon-card" inert={flipped}>
+          <div className="flash-face-front" inert={flipped}>
+            <span className="ff-snow-cap" aria-hidden="true" />
             <svg className="dogear" aria-hidden="true" viewBox="0 0 24 24">
               <defs>
                 <linearGradient id="fold" x1="1" x2="0" y1="0" y2="1">
@@ -319,7 +347,8 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
             )}
             <button className="flash-hint">{t('flashcard.card.front_hint')}</button>
           </div>
-          <div className="flash-face-back ff-xmas-ribbon-card" inert={!flipped}>
+          <div className="flash-face-back" inert={!flipped}>
+            <span className="ff-snow-cap" aria-hidden="true" />
             <div className="flash-answer" tabIndex={0}>
               <div className="row">
                 <strong>{card.word}</strong>
@@ -388,4 +417,10 @@ function useReducedMotion() {
     return () => query.removeEventListener('change', change)
   }, [query])
   return reduced
+}
+
+function Streak() {
+  const { t } = useI18n()
+  const streak = computeStreak(useActivity())
+  return streak ? <small>{t('study.winter.streak', { count: streak })}</small> : null
 }

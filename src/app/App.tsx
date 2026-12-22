@@ -1,4 +1,5 @@
 import './study.css'
+import './winter.css'
 import { useLayoutEffect, useState } from 'react'
 import { StudyIcon } from './StudyIcon.tsx'
 import { BrandMark, SettingsIcon } from '@/components/icons.tsx'
@@ -27,9 +28,10 @@ const ROUTES: ReadonlyArray<{ hash: string; labelKey: MessageKey }> = [
 export function App() {
   const { t } = useI18n()
   const [route, navigate] = useHashRoute('#/dashboard')
+  const reviewing = route.startsWith('#/flashcard')
 
   return (
-    <div className="app">
+    <div className="app" data-reviewing={reviewing}>
       <header className="app-header">
         <div className="brand">
           <BrandMark size={26} />
@@ -51,16 +53,23 @@ export function App() {
           ))}
         </nav>
         <div className="spacer" />
-        {route.startsWith('#/flashcard') && <RoomToggle />}
+        {reviewing && <RoomToggle />}
         <button className="btn btn-ghost btn-sm" onClick={() => void chrome.runtime.openOptionsPage()}>
           <SettingsIcon /> {t('common.settings')}
         </button>
       </header>
+      {reviewing && <span aria-hidden="true" className="ff-fairy-lights" />}
+      {reviewing && (
+        <div aria-hidden="true" className="ff-snowfall-stage">
+          <span className="ff-snowfall-layer" data-depth="far" />
+          <span className="ff-snowfall-layer" data-depth="near" />
+        </div>
+      )}
 
       <main className="app-main">
         {route.startsWith('#/vocabulary') ? <VocabularyPage /> : null}
-        {route.startsWith('#/flashcard') ? <FlashcardPage onNavigate={navigate} /> : null}
-        {!route.startsWith('#/vocabulary') && !route.startsWith('#/flashcard') ? (
+        {reviewing ? <FlashcardPage onNavigate={navigate} /> : null}
+        {!route.startsWith('#/vocabulary') && !reviewing ? (
           <Dashboard onNavigate={navigate} />
         ) : null}
       </main>

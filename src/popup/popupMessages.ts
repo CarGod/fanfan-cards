@@ -1,9 +1,8 @@
 export const popupMessages = {
   'popup.season.off': { 'zh-CN': '圣诞', en: 'Xmas' },
-  'popup.season.selected': { 'zh-CN': '圣诞已选', en: 'Xmas set' },
   'popup.season.on': { 'zh-CN': '圣诞已开', en: 'Xmas on' },
-  'popup.season.try': { 'zh-CN': '一键换装', en: 'Try it' },
-  'popup.season.intro': { 'zh-CN': 'v3.0 冬日限定「冬夜松烛」已就绪', en: 'v3.0 · Pine & Candlelight is here' },
+  'popup.season.try': { 'zh-CN': '一键开启', en: 'Try it' },
+  'popup.season.intro': { 'zh-CN': '冬日限定「松烛圣诞」主题来啦', en: 'Pine & Candlelight is here' },
   'popup.season.dismiss': { 'zh-CN': '关闭提示', en: 'Dismiss invitation' },
   'popup.reading': { 'zh-CN': '划词方式', en: 'Lookup' },
   'popup.trigger.button': { 'zh-CN': '图标', en: 'Icon' },

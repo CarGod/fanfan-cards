@@ -137,16 +137,35 @@ describe('Popup controls', () => {
     expect(button('.popup-translate').getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('keeps a readable English provider label next to the active pill', async () => {
+    setLanguage('en')
+    setupChrome({ translating: true })
+    await saveSettings({ themeEdition: 'christmas' })
+    await renderPopup()
+    expect(container.querySelector<HTMLElement>('.popup')?.lang).toBe('en')
+    expect(container.querySelector('.popup-model')?.textContent).toBe('Google')
+    expect(container.querySelector('.popup-model')?.getAttribute('title')).toContain('Google Translate')
+  })
+
   it('persists an explicit choice outside the season and reflects changes from Options', async () => {
     vi.useFakeTimers({ now: new Date(2026, 6, 25) })
+    await saveSettings({ fanfanPalette: 'mintForest' })
     setupChrome({ translating: false })
     await renderPopup()
     expect(container.querySelector('.popup-prompt[data-open=true]')).toBeNull()
     await act(async () => button('.ff-xmas-switch-pill').click())
     expect(document.documentElement.dataset.edition).toBe('christmas')
-    expect(await getSettings()).toMatchObject({ themeEdition: 'christmas', christmasPromptDismissed: true })
+    expect(await getSettings()).toMatchObject({
+      themeEdition: 'christmas', christmasPromptDismissed: true,
+      fanfanPalette: 'winterPine', previousFanfanPalette: 'mintForest',
+    })
+    expect(button('.ff-xmas-switch-pill').textContent).toBe('圣诞已开')
+    for (const decoration of ['.ff-snow-cap', '.ff-holly-corner', '.ff-fairy-lights', '.ff-snowfall-layer']) {
+      expect(container.querySelector(decoration)?.closest('[aria-hidden=true]')).toBeTruthy()
+    }
     await act(async () => button('.ff-xmas-switch-pill').click())
-    expect(await getSettings()).toMatchObject({ themeEdition: 'default', christmasPromptDismissed: true })
+    expect(await getSettings()).toMatchObject({ themeEdition: 'default', christmasPromptDismissed: true, fanfanPalette: 'mintForest' })
+    expect(container.querySelector('.popup-scenery, .ff-fairy-lights')).toBeNull()
     await act(async () => { await saveSettings({ themeEdition: 'christmas' }) })
     expect(button('.ff-xmas-switch-pill').getAttribute('aria-pressed')).toBe('true')
   })

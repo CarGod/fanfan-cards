@@ -772,3 +772,78 @@ button[data-playing="true"] path:last-child { animation-delay: 450ms; }
   }
   .input-translation-indicator .spinner { animation: ara-input-spin 1400ms linear infinite !important; }
 }
+
+/* Seasonal art stops at the roof. No scene or animated backdrop in the page. */
+.trigger-mark {
+  display: inline-flex;
+  position: relative;
+  flex: none;
+}
+
+.ff-santa-hat,
+.ff-snow-cap,
+.ff-holly-corner {
+  display: none;
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  background-repeat: no-repeat;
+}
+
+:host([data-edition="christmas"]) .ff-santa-hat {
+  display: block;
+  z-index: 5;
+  top: -7px;
+  right: -4px;
+  width: 19px;
+  height: 15px;
+  background-image: var(--xmas-asset-hat);
+  background-size: contain;
+  transform: rotate(8deg);
+  filter: drop-shadow(0 1px 2px rgba(32, 10, 8, .22));
+}
+
+:host([data-edition="christmas"]) .card {
+  --roof-height: 13px;
+  --holly-width: 45px;
+  --holly-overhang: 7px;
+  overflow: visible;
+  border-radius: 16px;
+}
+
+:host([data-edition="christmas"]) .ff-snow-cap {
+  display: block;
+  z-index: 4;
+  inset: 0 0 auto;
+  height: var(--roof-height);
+  border-radius: 16px 16px 0 0;
+  background-image: var(--xmas-asset-snow-edge);
+  background-size: 100% 100%;
+}
+
+:host([data-edition="christmas"]) .ff-holly-corner {
+  display: block;
+  z-index: 5;
+  width: var(--holly-width);
+  height: 44px;
+  top: -7px;
+  right: calc(-1 * var(--holly-overhang));
+  background-image: var(--xmas-asset-holly);
+  background-size: contain;
+  filter: drop-shadow(0 3px 5px rgba(10, 22, 17, .2));
+}
+
+:host([data-edition="christmas"]) .card-head {
+  /* Even the close button's full hit area clears the branch by 5px. */
+  padding-top: calc(var(--roof-height) + 4px);
+  padding-right: calc(var(--holly-width) - var(--holly-overhang) + 5px);
+  border-radius: 16px 16px 0 0;
+  background: linear-gradient(180deg, var(--primary-soft), var(--surface) 52px);
+}
+
+:host([data-edition="christmas"]) .card-head::after { display: none; }
+:host([data-edition="christmas"]) .card-body:last-child,
+:host([data-edition="christmas"]) .card-foot { border-radius: 0 0 16px 16px; }
+:host([data-edition="christmas"]) .icon-btn[data-saved="true"] {
+  border: 1px solid var(--xmas-berry-border);
+}

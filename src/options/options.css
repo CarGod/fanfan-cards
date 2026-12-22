@@ -6,6 +6,7 @@
   overflow-wrap: anywhere;
 }
 .options-head {
+  position: relative;
   display: flex;
   align-items: center;
   gap: 10px;
@@ -109,48 +110,148 @@
 .options .model-select .select-list { width: 100%; }
 .select-group { padding: 6px 10px; font-size: 11.5px; color: var(--text-muted); font-weight: 600; }
 
+/* The clipping container belongs only to snow, so the language menu can extend below the header. */
+.options-snow-stage, .options-garland,
+.edition-hat-badge, .edition-snow-roof, .edition-tree, .edition-classic-brand {
+  pointer-events: none;
+  user-select: none;
+}
+.options-head > :not(.options-snow-stage, .options-garland) { position: relative; z-index: 1; }
+.options-head > .options-lang { z-index: 6; }
+.options-snow-stage {
+  position: absolute;
+  inset: -18px 0 0;
+  overflow: hidden;
+  z-index: 0;
+  background: radial-gradient(ellipse at 52% 70%, var(--primary-wash), transparent 70%);
+}
+.options-snow-stage::before {
+  content: '';
+  pointer-events: none;
+  user-select: none;
+  position: absolute;
+  inset: -28px -8px 0;
+  background: url('/christmas-assets/snowflakes-overlay.svg') center top / 470px auto repeat-x;
+  opacity: .72;
+  animation: options-snow-drift 18s ease-in-out infinite alternate;
+}
+.options-garland {
+  position: absolute;
+  inset: auto 0 -13px;
+  z-index: 3;
+  height: 26px;
+  background: url('/christmas-assets/fairy-lights-garland.svg') center top / 312px 26px repeat-x;
+  animation: options-garland-glow 4.6s ease-in-out infinite alternate;
+}
+@keyframes options-snow-drift {
+  from { transform: translate3d(-4px, -10px, 0); }
+  to { transform: translate3d(4px, 25px, 0); }
+}
+@keyframes options-garland-glow { from { opacity: .86; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) {
+  .options-snow-stage::before, .options-garland { animation: none; transform: none; }
+}
 .edition-picker {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, .8fr) minmax(0, 1.2fr);
   gap: 12px;
   margin: 12px 0 22px;
 }
 .edition-choice {
-  display: grid;
-  gap: 3px;
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
   text-align: left;
   border-radius: 12px;
-  padding: 11px 14px;
+  padding: 22px 13px 13px;
   border: 1px solid var(--border);
-  background: var(--surface);
-  color: var(--text);
-  font: inherit;
-  cursor: pointer;
+  background: #faf8f4;
+  color: #191715;
+  --choice-caption: #5c564e;
+  --choice-active: #b83a14;
+  --choice-label: #fff;
+  --choice-night-bg: #1b1917;
+  --choice-night-ink: #f2ede6;
+  --choice-night-caption: #a8a096;
+  --choice-night-active: #f26b3a;
+  --choice-night-label: #161311;
   --ff-mark-flame: #ff6a3d;
   --ff-mark-fold: #ffc6ae;
   --ff-mark-star: transparent;
+  --ff-mark-line: #fff0e6;
+  font: inherit;
+  cursor: pointer;
 }
 .edition-choice[data-choice='christmas'] {
-  --ff-mark-flame: var(--edition-accent, var(--text-muted));
-  --ff-mark-fold: var(--edition-fold, var(--border));
-  --ff-mark-star: var(--edition-fold, transparent);
+  padding-right: 66px;
+  background: linear-gradient(135deg, #f2f7f4, #e6f0eb);
+  color: #13261e;
+  --choice-caption: #2e604c;
+  --choice-active: #1f5e49;
+  --choice-night-bg: linear-gradient(135deg, #1e2a26, #101614);
+  --choice-night-ink: #eff2ee;
+  --choice-night-caption: #a3b2ab;
+  --choice-night-active: #e5a94e;
+  --choice-night-label: #131a17;
 }
-.edition-choice:hover { background: var(--surface-soft); }
-.edition-choice[aria-checked='true'] { border-color: var(--primary-line); background: var(--primary-wash); }
-.edition-choice small { color: var(--text-soft); }
-.edition-choice .row-between > i { border: 1px solid var(--control-edge); border-radius: 50%; width: 14px; height: 14px; }
+:root[data-theme='dark'] .edition-choice {
+  background: var(--choice-night-bg);
+  color: var(--choice-night-ink);
+  --choice-caption: var(--choice-night-caption);
+  --choice-active: var(--choice-night-active);
+  --choice-label: var(--choice-night-label);
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme]) .edition-choice {
+    background: var(--choice-night-bg);
+    color: var(--choice-night-ink);
+    --choice-caption: var(--choice-night-caption);
+    --choice-active: var(--choice-night-active);
+    --choice-label: var(--choice-night-label);
+  }
+}
+.edition-choice:hover, .edition-choice[aria-checked='true'] { border-color: var(--choice-active); }
+.edition-choice[aria-checked='true'] { box-shadow: 0 4px 12px color-mix(in srgb, var(--choice-active) 10%, transparent); }
+.edition-choice .row-between { width: 100%; gap: 4px; min-height: 28px; }
+.edition-choice strong { line-height: 1.45; }
+.edition-choice small { color: var(--choice-caption); line-height: 1.5; }
+.edition-choice .row-between > i { border: 1px solid var(--choice-caption); border-radius: 50%; width: 14px; height: 14px; }
 .edition-check {
   display: inline-flex;
   align-items: center;
   gap: 3px;
   border-radius: 12px;
   padding: 3px 7px;
-  background: var(--primary);
-  color: var(--primary-text);
+  background: var(--choice-active);
+  color: var(--choice-label);
   font: 600 11px var(--font-sans);
 }
-.edition-swatches { display: flex; gap: 5px; padding-top: 5px; }
-.edition-swatches i { width: 13px; height: 13px; border-radius: 50%; box-shadow: inset 0 0 0 1px rgba(50,46,40,.15); }
+.edition-hat-badge {
+  width: 28px;
+  height: 28px;
+  flex: none;
+  z-index: 5;
+  background: url('/christmas-assets/santa-hat-badge.png') center / contain no-repeat;
+}
+.edition-snow-roof {
+  position: absolute;
+  inset: -7px -3px auto;
+  z-index: 4;
+  height: 27px;
+  /* Keep the bell and holly at their native aspect ratio across card widths. */
+  background:
+    url('/christmas-assets/snow-cap-garland.png') right top / auto 100% no-repeat,
+    url('/christmas-assets/snow-cap-edge.svg') left 6px / 270px 16px repeat-x;
+}
+.edition-tree {
+  position: absolute;
+  inset: auto 8px 7px auto;
+  width: 50px;
+  height: calc(100% - 30px);
+  background: url('/christmas-assets/christmas-tree-card.png') center bottom / contain no-repeat;
+}
 .reading-settings > .field, .reading-settings > .row-between {
   margin: 0;
   padding: 14px 0;
@@ -226,7 +327,7 @@
 .preview-lemma strong { font: 700 22px var(--font-serif); }
 .preview-lemma span { font: 12px var(--font-mono); color: var(--text-soft); }
 .preview-lemma b { font: 650 11px var(--font-mono); color: var(--warning); background: var(--warning-soft); padding: 3px 6px; border-radius: 5px; }
-.preview-lemma svg { margin-left: auto; color: var(--edition-accent, var(--primary-ink)); }
+.preview-lemma svg { margin-left: auto; color: var(--xmas-berry, var(--primary-ink)); }
 .preview-lookup small { color: var(--text-soft); font-size: 13px; }
 .preview-paper .banner { margin-bottom: 0; }
 .preview-levels { display: flex; align-items: center; flex-wrap: wrap; justify-content: space-between; gap: 7px; }

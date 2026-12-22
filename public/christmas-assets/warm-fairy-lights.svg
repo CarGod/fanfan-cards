@@ -1,0 +1,167 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 360 30" fill="none">
+  <defs>
+    <!-- Soft radial halos for the 4 Antigravity holiday bulb hues -->
+    <radialGradient id="halo-amber" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFD166" stop-opacity="0.62" />
+      <stop offset="52%" stop-color="#FFD166" stop-opacity="0.20" />
+      <stop offset="100%" stop-color="#FFD166" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="halo-berry" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#EF476F" stop-opacity="0.54" />
+      <stop offset="52%" stop-color="#EF476F" stop-opacity="0.17" />
+      <stop offset="100%" stop-color="#EF476F" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="halo-mint" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#43B58D" stop-opacity="0.54" />
+      <stop offset="52%" stop-color="#43B58D" stop-opacity="0.18" />
+      <stop offset="100%" stop-color="#43B58D" stop-opacity="0" />
+    </radialGradient>
+    <radialGradient id="halo-cream" cx="50%" cy="50%" r="50%">
+      <stop offset="0%" stop-color="#FFF3D1" stop-opacity="0.68" />
+      <stop offset="52%" stop-color="#FFE29A" stop-opacity="0.22" />
+      <stop offset="100%" stop-color="#FFF3D1" stop-opacity="0" />
+    </radialGradient>
+
+    <!-- Tactile glass bulb fills -->
+    <linearGradient id="bulb-amber" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFF4C8" />
+      <stop offset="45%" stop-color="#FFD166" />
+      <stop offset="100%" stop-color="#E59F28" />
+    </linearGradient>
+    <linearGradient id="bulb-berry" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFC4D2" />
+      <stop offset="45%" stop-color="#EF476F" />
+      <stop offset="100%" stop-color="#C8254D" />
+    </linearGradient>
+    <linearGradient id="bulb-mint" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#C5F5E2" />
+      <stop offset="45%" stop-color="#43B58D" />
+      <stop offset="100%" stop-color="#228664" />
+    </linearGradient>
+    <linearGradient id="bulb-cream" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#FFFFFF" />
+      <stop offset="55%" stop-color="#FFF3D1" />
+      <stop offset="100%" stop-color="#F1CF85" />
+    </linearGradient>
+
+    <!-- Reusable 5x7px miniature teardrop glass bulb + brass socket (origin at cord attachment 0,0) -->
+    <g id="socket">
+      <rect x="-1.5" y="-0.6" width="3.0" height="2.4" rx="0.7" fill="#5A4628" />
+      <rect x="-1.2" y="-0.3" width="1.4" height="2.0" rx="0.4" fill="#C69C53" />
+    </g>
+
+    <style>
+      @keyframes ff-fairy-breathe-a {
+        0%, 100% { opacity: 0.78; }
+        50% { opacity: 1; }
+      }
+      @keyframes ff-fairy-breathe-b {
+        0%, 100% { opacity: 1; }
+        50% { opacity: 0.74; }
+      }
+      .bulb-a { animation: ff-fairy-breathe-a 4.4s ease-in-out infinite; }
+      .bulb-b { animation: ff-fairy-breathe-b 5.2s ease-in-out infinite; }
+      .bulb-c { animation: ff-fairy-breathe-a 4.8s ease-in-out 1.4s infinite; }
+      @media (prefers-reduced-motion: reduce) {
+        .bulb-a, .bulb-b, .bulb-c { animation: none; opacity: 0.95; }
+      }
+    </style>
+  </defs>
+
+  <!-- Slender pine-green braided cord draped in 3 gentle festive catenary swags -->
+  <path
+    d="M -4 2.5 Q 58 14.5 120 3.2 Q 180 15.2 240 3.2 Q 302 14.5 364 2.5"
+    stroke="#253E34"
+    stroke-width="1.25"
+    stroke-linecap="round"
+  />
+  <path
+    d="M -4 2.1 Q 58 14.1 120 2.8 Q 180 14.8 240 2.8 Q 302 14.1 364 2.1"
+    stroke="#4F7465"
+    stroke-width="0.45"
+    stroke-linecap="round"
+    opacity="0.7"
+  />
+
+  <!-- Tiny evergreen pine knots at swag pins (x=120, x=240) -->
+  <g transform="translate(120 3.2)">
+    <path d="M-4.5 1.5 L0 -1.2 L4.5 1.5" stroke="#286F55" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="0" cy="0.2" r="1.6" fill="#D13B31" />
+  </g>
+  <g transform="translate(240 3.2)">
+    <path d="M-4.5 1.5 L0 -1.2 L4.5 1.5" stroke="#286F55" stroke-width="1.5" stroke-linecap="round" />
+    <circle cx="0" cy="0.2" r="1.6" fill="#D13B31" />
+  </g>
+
+  <!-- Bulb 1: Warm Amber Gold (#FFD166) -->
+  <g class="bulb-a" transform="translate(26 6.8) rotate(5)">
+    <circle cx="0" cy="5.4" r="9.5" fill="url(#halo-amber)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-amber)" stroke="#C67D15" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.85" ry="1.6" fill="#FFFFFF" opacity="0.86" />
+  </g>
+
+  <!-- Bulb 2: Winter Berry Rose-Red (#EF476F) -->
+  <g class="bulb-b" transform="translate(60 8.6) rotate(-2)">
+    <circle cx="0" cy="5.4" r="9.2" fill="url(#halo-berry)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-berry)" stroke="#A81D40" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.8" ry="1.5" fill="#FFF0F4" opacity="0.82" />
+  </g>
+
+  <!-- Bulb 3: Creamy Warm Filament (#FFF3D1) -->
+  <g class="bulb-c" transform="translate(93 6.7) rotate(-6)">
+    <circle cx="0" cy="5.4" r="9.5" fill="url(#halo-cream)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-cream)" stroke="#C99838" stroke-width="0.5" />
+    <ellipse cx="-0.5" cy="5.0" rx="0.9" ry="1.7" fill="#FFFFFF" opacity="0.92" />
+  </g>
+
+  <!-- Bulb 4: Pine Frost Mint (#43B58D) -->
+  <g class="bulb-b" transform="translate(148 7.2) rotate(5)">
+    <circle cx="0" cy="5.4" r="9.2" fill="url(#halo-mint)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-mint)" stroke="#1B7354" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.8" ry="1.5" fill="#EFFFF8" opacity="0.84" />
+  </g>
+
+  <!-- Bulb 5: Warm Amber Gold (#FFD166) -->
+  <g class="bulb-a" transform="translate(180 9.2) rotate(0)">
+    <circle cx="0" cy="5.4" r="9.8" fill="url(#halo-amber)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-amber)" stroke="#C67D15" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.85" ry="1.6" fill="#FFFFFF" opacity="0.88" />
+  </g>
+
+  <!-- Bulb 6: Winter Berry Rose-Red (#EF476F) -->
+  <g class="bulb-c" transform="translate(212 7.2) rotate(-5)">
+    <circle cx="0" cy="5.4" r="9.2" fill="url(#halo-berry)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-berry)" stroke="#A81D40" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.8" ry="1.5" fill="#FFF0F4" opacity="0.82" />
+  </g>
+
+  <!-- Bulb 7: Creamy Warm Filament (#FFF3D1) -->
+  <g class="bulb-a" transform="translate(268 6.8) rotate(6)">
+    <circle cx="0" cy="5.4" r="9.5" fill="url(#halo-cream)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-cream)" stroke="#C99838" stroke-width="0.5" />
+    <ellipse cx="-0.5" cy="5.0" rx="0.9" ry="1.7" fill="#FFFFFF" opacity="0.92" />
+  </g>
+
+  <!-- Bulb 8: Pine Frost Mint (#43B58D) -->
+  <g class="bulb-c" transform="translate(301 8.6) rotate(1)">
+    <circle cx="0" cy="5.4" r="9.2" fill="url(#halo-mint)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-mint)" stroke="#1B7354" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.8" ry="1.5" fill="#EFFFF8" opacity="0.84" />
+  </g>
+
+  <!-- Bulb 9: Warm Amber Gold (#FFD166) -->
+  <g class="bulb-b" transform="translate(334 6.6) rotate(-6)">
+    <circle cx="0" cy="5.4" r="9.5" fill="url(#halo-amber)" />
+    <use href="#socket" />
+    <path d="M0 1.6 C2.3 2.5 2.7 4.7 2.5 6.4 C2.3 8.0 1.3 9.0 0 9.0 C-1.3 9.0 -2.3 8.0 -2.5 6.4 C-2.7 4.7 -2.3 2.5 0 1.6Z" fill="url(#bulb-amber)" stroke="#C67D15" stroke-width="0.45" />
+    <ellipse cx="-0.6" cy="5.0" rx="0.85" ry="1.6" fill="#FFFFFF" opacity="0.88" />
+  </g>
+</svg>

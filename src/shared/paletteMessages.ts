@@ -29,7 +29,7 @@ export const paletteMessages = {
     'zh-CN': '灰墨逐层退淡，适合专注阅读。',
     en: 'Subtle graphite washes for focused reading.',
   },
-  'fanfan.palette.winter_pine': { 'zh-CN': '冬日松烛（圣诞限定）', en: 'Winter Pine & Candle' },
+  'fanfan.palette.winter_pine': { 'zh-CN': '冬夜松烛（圣诞限定）', en: 'Winter Pine & Candle' },
   'fanfan.palette.winter_pine.summary': {
     'zh-CN': '冬莓、烛金与冷杉，最后归于霜雪灰绿。',
     en: 'Winter berry, candlelight and fir settle into frosted sage.',

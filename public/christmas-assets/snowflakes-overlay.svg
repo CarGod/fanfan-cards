@@ -1,0 +1,65 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 420" fill="none">
+  <defs>
+    <!-- Far-field soft bokeh snow blur -->
+    <filter id="ff-snow-bokeh" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="1.35" />
+    </filter>
+
+    <!-- Delicate 6-petal dendritic snow crystal symbol -->
+    <g id="ff-crystal" stroke="#FFFFFF" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M0 -8 V8 M-6.93 -4 L6.93 4 M-6.93 4 L6.93 -4" stroke-width="1.1" />
+      <path d="M-2.2 -5.6 L0 -3.8 L2.2 -5.6 M-2.2 5.6 L0 3.8 L2.2 5.6" stroke-width="0.95" />
+      <path d="M-5.8 -1.0 L-3.4 -1.9 L-3.9 -4.3 M5.8 1.0 L3.4 1.9 L3.9 4.3" stroke-width="0.95" />
+      <path d="M-3.9 4.3 L-3.4 1.9 L-5.8 1.0 M3.9 -4.3 L3.4 -1.9 L5.8 -1.0" stroke-width="0.95" />
+      <circle cx="0" cy="0" r="1.3" fill="#FFFFFF" stroke="none" />
+    </g>
+  </defs>
+
+  <!-- Layer 1: Far-field blurred snow motes (opacity 0.18 - 0.30) -->
+  <g filter="url(#ff-snow-bokeh)" fill="#FFFFFF">
+    <circle cx="34" cy="48" r="2.6" opacity="0.24" />
+    <circle cx="96" cy="22" r="2.1" opacity="0.20" />
+    <circle cx="158" cy="64" r="2.8" opacity="0.22" />
+    <circle cx="242" cy="28" r="2.2" opacity="0.18" />
+    <circle cx="348" cy="36" r="2.5" opacity="0.22" />
+    <circle cx="446" cy="24" r="2.8" opacity="0.25" />
+    <circle cx="548" cy="52" r="2.4" opacity="0.24" />
+    <circle cx="576" cy="136" r="2.7" opacity="0.22" />
+    <circle cx="26" cy="162" r="2.5" opacity="0.22" />
+    <circle cx="52" cy="274" r="2.8" opacity="0.24" />
+    <circle cx="562" cy="258" r="2.6" opacity="0.22" />
+    <circle cx="38" cy="374" r="2.3" opacity="0.20" />
+    <circle cx="544" cy="368" r="2.7" opacity="0.24" />
+    <circle cx="192" cy="392" r="2.2" opacity="0.18" />
+    <circle cx="418" cy="388" r="2.4" opacity="0.19" />
+  </g>
+
+  <!-- Layer 2: Mid-field crisp gentle snowflakes (opacity 0.25 - 0.45) -->
+  <g fill="#FFFFFF">
+    <circle cx="64" cy="86" r="1.7" opacity="0.38" />
+    <circle cx="18" cy="112" r="1.4" opacity="0.32" />
+    <circle cx="128" cy="40" r="1.6" opacity="0.35" />
+    <circle cx="294" cy="18" r="1.5" opacity="0.30" />
+    <circle cx="402" cy="48" r="1.8" opacity="0.36" />
+    <circle cx="508" cy="30" r="1.6" opacity="0.40" />
+    <circle cx="582" cy="88" r="1.8" opacity="0.38" />
+    <circle cx="534" cy="188" r="1.5" opacity="0.30" />
+    <circle cx="44" cy="218" r="1.7" opacity="0.35" />
+    <circle cx="19" cy="318" r="1.6" opacity="0.34" />
+    <circle cx="578" cy="314" r="1.7" opacity="0.36" />
+    <circle cx="92" cy="388" r="1.5" opacity="0.30" />
+    <circle cx="496" cy="394" r="1.6" opacity="0.32" />
+  </g>
+
+  <!-- Layer 3: Near-field 6-petal dendritic snow crystals around the perimeter (opacity 0.32 - 0.55) -->
+  <use href="#ff-crystal" transform="translate(46 36) scale(1.05) rotate(14)" opacity="0.50" />
+  <use href="#ff-crystal" transform="translate(556 34) scale(1.15) rotate(-18)" opacity="0.52" />
+  <use href="#ff-crystal" transform="translate(28 242) scale(0.90) rotate(28)" opacity="0.42" />
+  <use href="#ff-crystal" transform="translate(570 206) scale(0.95) rotate(-12)" opacity="0.44" />
+  <use href="#ff-crystal" transform="translate(522 86) scale(0.76) rotate(22)" opacity="0.36" />
+  <use href="#ff-crystal" transform="translate(76 146) scale(0.72) rotate(-25)" opacity="0.34" />
+  <use href="#ff-crystal" transform="translate(62 348) scale(0.88) rotate(10)" opacity="0.40" />
+  <use href="#ff-crystal" transform="translate(552 344) scale(1.0) rotate(-20)" opacity="0.45" />
+  <use href="#ff-crystal" transform="translate(204 22) scale(0.74) rotate(8)" opacity="0.34" />
+  <use href="#ff-crystal" transform="translate(384 20) scale(0.78) rotate(-15)" opacity="0.35" />
+</svg>

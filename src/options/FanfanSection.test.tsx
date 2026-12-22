@@ -61,10 +61,10 @@ const expectSingleTabStop = (selectedName: string): void => {
 }
 
 describe('翻翻模式独立设置区', () => {
-  it('展示六套常规主题、亮暗预览与四档标签', () => {
+  it('展示六套常规主题、圣诞限定主题、亮暗预览与四档标签', () => {
     const choices = paletteChoices()
     const group = container.querySelector('[role="radiogroup"]')
-    expect(choices).toHaveLength(6)
+    expect(choices).toHaveLength(7)
     expect(group?.getAttribute('aria-label')).toBe('选择翻翻模式高亮主题')
     expect(choices.map((item) => item.querySelector('strong')?.textContent)).toEqual([
       '琥珀灯影',
@@ -73,9 +73,10 @@ describe('翻翻模式独立设置区', () => {
       '赤陶批注',
       '苔原微风',
       '雾墨书斋',
+      '冬夜松烛（圣诞限定）',
     ])
-    expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="light"]')).toHaveLength(6)
-    expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="dark"]')).toHaveLength(6)
+    expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="light"]')).toHaveLength(7)
+    expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="dark"]')).toHaveLength(7)
     expect(container.querySelector('.fanfan-level-legend')?.textContent).toContain('陌生')
     expect(container.querySelector('.fanfan-level-legend')?.textContent).toContain('已掌握')
     expectSingleTabStop('琥珀灯影')
@@ -103,8 +104,8 @@ describe('翻翻模式独立设置区', () => {
     expect(document.activeElement).toBe(buttonContaining('琥珀灯影'))
 
     await press(buttonContaining('琥珀灯影'), 'ArrowLeft')
-    expectSingleTabStop('雾墨书斋')
-    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
+    expectSingleTabStop('冬夜松烛')
+    expect(document.activeElement).toBe(buttonContaining('冬夜松烛'))
   })
 
   it('Home、End、空格和回车都保持 radio 选择语义', async () => {
@@ -112,10 +113,10 @@ describe('翻翻模式独立设置区', () => {
     warm.focus()
 
     await press(warm, 'End')
-    expectSingleTabStop('雾墨书斋')
-    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
+    expectSingleTabStop('冬夜松烛')
+    expect(document.activeElement).toBe(buttonContaining('冬夜松烛'))
 
-    await press(buttonContaining('雾墨书斋'), 'Home')
+    await press(buttonContaining('冬夜松烛'), 'Home')
     expectSingleTabStop('琥珀灯影')
     expect(document.activeElement).toBe(buttonContaining('琥珀灯影'))
 
@@ -124,10 +125,10 @@ describe('翻翻模式独立设置区', () => {
     await press(tundra, ' ')
     expectSingleTabStop('苔原微风')
 
-    const mist = buttonContaining('雾墨书斋')
-    mist.focus()
-    await press(mist, 'Enter')
-    expectSingleTabStop('雾墨书斋')
+    const winter = buttonContaining('冬夜松烛')
+    winter.focus()
+    await press(winter, 'Enter')
+    expectSingleTabStop('冬夜松烛')
   })
 
   it('窄屏单列布局中上下键移动到相邻主题并循环', async () => {
@@ -155,8 +156,8 @@ describe('翻翻模式独立设置区', () => {
     expectSingleTabStop('琥珀灯影')
 
     await press(buttonContaining('琥珀灯影'), 'ArrowUp')
-    expectSingleTabStop('雾墨书斋')
-    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
+    expectSingleTabStop('冬夜松烛')
+    expect(document.activeElement).toBe(buttonContaining('冬夜松烛'))
   })
 
   it('选择主题、总开关和已掌握开关会立即更新设置状态', async () => {
@@ -181,6 +182,7 @@ describe('翻翻模式独立设置区', () => {
     expect(container.textContent).toContain('Terracotta Ink')
     expect(container.textContent).toContain('Tundra Breeze')
     expect(container.textContent).toContain('Misty Study')
+    expect(container.textContent).toContain('Winter Pine & Candle')
     expect(container.textContent?.toLowerCase()).not.toContain('color-blind')
   })
 })

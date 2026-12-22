@@ -1,0 +1,151 @@
+/* 冬夜松烛 · override both palettes before design-token.css selects the
+   system or explicit night aliases. Keep asset URLs out of the shadow CSS.
+   Use a darker gradient start and lighter error ink for contrast on tinted fills. */
+:root[data-edition="christmas"],
+:host([data-edition="christmas"]) {
+  --ff-pine-50: #F2F6F3;
+  --ff-pine-100: #E6F0EC;
+  --ff-pine-200: #C7DDD4;
+  --ff-pine-500: #256B54;
+  --ff-pine-600: #1F5E49;
+  --ff-pine-700: #184B3A;
+  --ff-pine-800: #12382B;
+  --ff-pine-950: #101614;
+  --ff-berry-50: #FBECEB;
+  --ff-berry-400: #E26258;
+  --ff-berry-600: #B8332A;
+  --ff-berry-700: #992820;
+  --ff-candle-50: #FCF8EE;
+  --ff-candle-200: #F6D59E;
+  --ff-candle-400: #E5A94E;
+  --ff-candle-500: #C2852B;
+  --ff-candle-700: #8F5A10;
+  --xmas-bulb-amber: #FFD166;
+  --xmas-bulb-berry: #EF476F;
+  --xmas-bulb-mint: #43B58D;
+  --xmas-bulb-cream: #FFF3D1;
+  --ff-mark-flame: #C83E2B;
+  --ff-mark-fold: #F6D59E;
+  --ff-mark-line: #FFF8EC;
+  --ff-mark-star: #F6D59E;
+  --bg: #F6F7F4;
+  --bg-canvas: #E9EFEA;
+  --surface: #FFFFFF;
+  --surface-raised: #FFFFFF;
+  --surface-soft: #EEF2EC;
+  --surface-hover: #E4EAE2;
+  --border: #D9E1D6;
+  --border-strong: #BFC9BE;
+  --text: #151C19;
+  --text-soft: #4A5751;
+  --text-muted: #5C6B64;
+  --text-faint: #84938C;
+  --primary: var(--ff-pine-600);
+  --primary-gradient: linear-gradient(180deg, #1F5E49 0%, #1B5340 100%);
+  --primary-strong: var(--ff-pine-700);
+  --primary-soft: var(--ff-pine-100);
+  --primary-wash: rgba(31, 94, 73, 0.08);
+  --primary-line: #1F5E49;
+  --primary-ink: var(--ff-pine-700);
+  --primary-text: #FFFFFF;
+  --primary-shadow: 0 2px 6px rgba(24, 75, 58, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
+  --context-bg: #FCF8EE;
+  --context-line: #B8332A;
+  --context-border: rgba(194, 133, 43, 0.24);
+  --context-ink: #1A211E;
+  --context-star: #C2852B;
+  --xmas-berry: #B8332A;
+  --xmas-berry-soft: #FBECEB;
+  --xmas-berry-border: rgba(184, 51, 42, 0.24);
+  --xmas-gold: #8F5A10;
+  --xmas-gold-star: #C2852B;
+  --xmas-gold-soft: #FCF8EE;
+  --xmas-pine-accent: #1F5E49;
+  --success: #1B6B52;
+  --success-soft: #E7F3EE;
+  --warning: #8F5A10;
+  --warning-soft: #FCF6E8;
+  --danger: #B8332A;
+  --danger-soft: #FBECEB;
+  --info: #2B599E;
+  --info-soft: #EDF2FA;
+  --level-0: #B8332A;
+  --level-1: #9A6212;
+  --level-2: #1F5E49;
+  --level-3: #4E7A6B;
+  --shadow-xs: 0 1px 2px rgba(16, 28, 22, 0.04);
+  --shadow-card: 0 1px 2px rgba(16, 28, 22, 0.05), 0 8px 24px rgba(16, 28, 22, 0.06);
+  --shadow-float: 0 14px 38px rgba(16, 28, 22, 0.13), 0 2px 8px rgba(16, 28, 22, 0.06);
+  --control-edge: #77877E;
+  --hero-active: #E6F0EC;
+
+  --night-bg: #101614;
+  --night-bg-canvas: #0A0F0D;
+  --night-surface: #161F1C;
+  --night-surface-raised: #1E2A26;
+  --night-surface-soft: #1B2622;
+  --night-surface-hover: #24322D;
+  --night-border: #2A3934;
+  --night-border-strong: #394D46;
+  --night-text: #EFF2EE;
+  --night-text-soft: #A3B2AB;
+  --night-text-muted: #869890;
+  --night-text-faint: #5D7068;
+  --night-primary: #E5A94E;
+  --night-primary-gradient: linear-gradient(180deg, #ECC06B 0%, #DE9E40 100%);
+  --night-primary-strong: #F0BC68;
+  --night-primary-soft: rgba(229, 169, 78, 0.15);
+  --night-primary-wash: rgba(229, 169, 78, 0.09);
+  --night-primary-line: #E5A94E;
+  --night-primary-ink: #F2C172;
+  --night-primary-text: #131A17;
+  --night-primary-shadow: 0 2px 10px rgba(229, 169, 78, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.30);
+  --night-context-bg: rgba(229, 169, 78, 0.10);
+  --night-context-line: #E5A94E;
+  --night-context-border: rgba(229, 169, 78, 0.25);
+  --night-context-ink: #F3EFE8;
+  --night-success: #43B58D;
+  --night-success-soft: rgba(67, 181, 141, 0.14);
+  --night-warning: #E5A94E;
+  --night-warning-soft: rgba(229, 169, 78, 0.14);
+  --night-danger: #F47872;
+  --night-danger-soft: rgba(226, 98, 88, 0.15);
+  --night-info: #7BA7F2;
+  --night-info-soft: rgba(123, 167, 242, 0.14);
+  --night-level-0: #E26258;
+  --night-level-1: #E5A94E;
+  --night-level-2: #43B58D;
+  --night-level-3: #89ADA0;
+  --night-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.38);
+  --night-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.48), 0 10px 28px rgba(0, 0, 0, 0.42);
+  --night-shadow-float: 0 18px 46px rgba(0, 0, 0, 0.62), 0 2px 10px rgba(0, 0, 0, 0.45);
+  --night-control-edge: #74887E;
+  --night-hero-active: #21342C;
+  --night-toggle-knob: #101614;
+}
+
+:root[data-edition="christmas"][data-theme="dark"],
+:host([data-edition="christmas"][data-theme="dark"]) {
+  --context-star: #F2C172;
+  --xmas-berry: #E26258;
+  --xmas-berry-soft: rgba(226, 98, 88, 0.15);
+  --xmas-berry-border: rgba(226, 98, 88, 0.28);
+  --xmas-gold: #F2C172;
+  --xmas-gold-star: #E5A94E;
+  --xmas-gold-soft: rgba(229, 169, 78, 0.14);
+  --xmas-pine-accent: #43B58D;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root[data-edition="christmas"]:not([data-theme]),
+  :host([data-edition="christmas"]:not([data-theme])) {
+    --context-star: #F2C172;
+    --xmas-berry: #E26258;
+    --xmas-berry-soft: rgba(226, 98, 88, 0.15);
+    --xmas-berry-border: rgba(226, 98, 88, 0.28);
+    --xmas-gold: #F2C172;
+    --xmas-gold-star: #E5A94E;
+    --xmas-gold-soft: rgba(229, 169, 78, 0.14);
+    --xmas-pine-accent: #43B58D;
+  }
+}

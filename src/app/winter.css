@@ -1,0 +1,144 @@
+/* Keep the moving stage behind the main column, never inside the 3D scene. */
+.app :is(.ff-snowfall-stage, .ff-snowfall-layer, .ff-fairy-lights, .ff-snow-cap, .flash-tree, .dogear) {
+  pointer-events: none;
+  user-select: none;
+}
+.app :is(.ff-snowfall-stage, .ff-fairy-lights, .ff-snow-cap) { display: none; }
+:root[data-edition="christmas"] .app[data-reviewing="true"] {
+  position: relative;
+  isolation: isolate;
+  --winter-forest: radial-gradient(48% 48% at 82% 28%, rgb(229 169 78 / .13), transparent 72%),
+    radial-gradient(45% 40% at 20% 10%, rgb(67 181 141 / .10), transparent 70%),
+    linear-gradient(180deg, #0b1210, #101916 55%, #0d1512);
+}
+:root[data-edition="christmas"] .app[data-reviewing="true"] .app-main {
+  position: relative;
+  z-index: 1;
+  padding-top: 0;
+}
+:root[data-edition="christmas"] .app .ff-fairy-lights {
+  display: block;
+  position: relative;
+  flex: none;
+  height: 26px;
+  z-index: 3;
+  background: url('/christmas-assets/fairy-lights-garland.svg') center top / 312px 26px repeat-x;
+  filter: drop-shadow(0 2px 6px rgb(255 209 102 / .3));
+  animation: winter-glow 4.6s ease-in-out infinite;
+}
+@keyframes winter-glow { 50% { opacity: .86; } }
+
+/* Explicit room selection takes priority over the system preference. */
+:root[data-edition="christmas"][data-theme="dark"] .app .ff-snowfall-stage {
+  display: block;
+}
+@media (prefers-color-scheme: dark) {
+  :root[data-edition="christmas"]:not([data-theme="light"]) .app .ff-snowfall-stage {
+    display: block;
+  }
+}
+.app .ff-snowfall-stage {
+  position: absolute;
+  inset: 0;
+  z-index: 0;
+  background: var(--winter-forest);
+  overflow: hidden;
+  /* Protect progress text, keyboard hints and controls even on very narrow screens. */
+  --reading-half: min(320px, 46%);
+}
+.app .ff-snowfall-layer {
+  position: absolute;
+  inset: calc(-1 * var(--fall)) 0 0;
+  z-index: 0;
+  background: url('/christmas-assets/snowflakes-overlay.svg') center top / auto var(--fall) repeat;
+  --edge-fade: linear-gradient(to right, black, transparent calc(50% - var(--reading-half)),
+    transparent calc(50% + var(--reading-half)), black);
+  -webkit-mask-image: var(--edge-fade);
+  mask-image: var(--edge-fade);
+  animation: winter-fall var(--period) linear infinite;
+}
+.app .ff-snowfall-layer[data-depth="far"] {
+  --fall: 280px;
+  --period: 154s;
+  opacity: .54;
+  background-position: 84px 36px;
+  filter: blur(1px);
+}
+.app .ff-snowfall-layer[data-depth="near"] {
+  --fall: 392px;
+  --period: 108s;
+  opacity: .9;
+}
+@keyframes winter-fall {
+  50% { transform: translate3d(3px, calc(var(--fall) / 2), 0); }
+  to { transform: translate3d(0, var(--fall), 0); }
+}
+:root[data-edition="christmas"] .app .ff-snow-cap {
+  display: block;
+  position: absolute;
+  inset: 0 0 auto;
+  height: 13px;
+  z-index: 4;
+  background: url('/christmas-assets/snow-cap-edge.svg') left top / 220px auto round no-repeat;
+}
+:root[data-edition="christmas"] .flash-face-front .ff-snow-cap { right: 30px; }
+:root[data-edition="christmas"] .flash-face-front { --dogear: 26px; }
+:root[data-edition="christmas"] .flash-face-back { padding-top: 12px; }
+:root[data-edition="christmas"] .dogear { z-index: 6; }
+:root[data-edition="christmas"] .dogear stop:first-child { stop-color: #fae2b4; }
+:root[data-edition="christmas"] .dogear stop:last-child { stop-color: #d79836; }
+:root[data-edition="christmas"] .flash-wrap .progress-fill {
+  background: linear-gradient(90deg, var(--xmas-pine-accent), var(--ff-candle-400));
+}
+:root[data-edition="christmas"] .grade-btn[data-grade="good"] {
+  background: linear-gradient(180deg, var(--primary-soft), var(--primary-wash)), var(--surface);
+  box-shadow: 0 2px 10px rgb(229 169 78 / .14);
+}
+:root[data-edition="christmas"] .grade-btn[data-grade="good"] kbd {
+  border-color: var(--primary-line);
+  color: var(--primary-ink);
+}
+.app .flash-complete-card {
+  width: min(100%, 384px);
+  margin-inline: auto;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  overflow: hidden;
+  border-radius: 18px;
+  padding: 66px 22px 20px;
+  gap: 10px;
+  text-align: center;
+  background: radial-gradient(180px 180px at 50% 38%, rgb(255 210 112 / .18), transparent 72%),
+    linear-gradient(180deg, var(--surface), var(--bg));
+  box-shadow: var(--shadow-float);
+}
+:root[data-edition="christmas"] .app .flash-complete-card .ff-snow-cap {
+  top: -16px;
+  height: 76px;
+  background: url('/christmas-assets/snow-cap-garland.png') center top / 100% 100% no-repeat;
+}
+.flash-complete-card h1 {
+  max-width: 70%;
+  font-size: 12.5px;
+  color: var(--xmas-gold);
+  border-radius: 99px;
+  padding: 4px 10px;
+  background: var(--xmas-gold-soft);
+}
+.flash-tree {
+  width: 100%;
+  height: clamp(136px, 30vh, 204px);
+  background: url('/christmas-assets/christmas-tree-card.png') center / contain no-repeat;
+  filter: drop-shadow(0 8px 16px rgb(0 0 0 / .26));
+}
+.flash-complete-card strong { font-size: 18px; }
+.flash-complete-card small { color: var(--text-soft); }
+.flash-complete-card > button { width: 100%; margin-top: 6px; }
+@media (prefers-reduced-motion: reduce) {
+  .app .ff-snowfall-layer, .app .ff-fairy-lights {
+    animation: none !important;
+    transform: none !important;
+  }
+}
