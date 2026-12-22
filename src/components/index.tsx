@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { Fragment, useCallback, useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import {
   familiarityLabel,
   partOfSpeechLabel,
@@ -11,10 +11,12 @@ import { useI18n } from '@/i18n/react.ts'
 
 export function Toggle({
   checked,
+  disabled = false,
   onChange,
   label,
 }: {
   checked: boolean
+  disabled?: boolean
   onChange: (next: boolean) => void
   label: string
 }) {
@@ -22,6 +24,7 @@ export function Toggle({
     <button
       className="toggle"
       data-on={checked}
+      disabled={disabled}
       role="switch"
       aria-checked={checked}
       aria-label={label}
@@ -59,7 +62,7 @@ export function SegmentedControl<T extends string>({
 /**
  * 下拉选择。
  *
- * 为什么不用原生 `<select>`：它的下拉列表是**操作系统画的**，CSS 一个属性都碰不到。
+ * 为什么不用原生下拉框：它的下拉列表是**操作系统画的**，CSS 一个属性都碰不到。
  * 在 macOS 上那是一个带对勾的系统菜单，字体、圆角、配色全都和产品无关；
  * 深色模式下它甚至不跟着页面走。收起来的那个框可以美化，弹开的那一刻就露馅——
  * 而弹开正是读者盯着它看的那一刻。
@@ -73,17 +76,19 @@ export function Select<T extends string>({
   onChange,
   label,
   className,
+  descriptionId,
 }: {
   value: T
-  options: ReadonlyArray<{ value: T; label: string }>
+  options: ReadonlyArray<{ value: T; label: string; group?: string }>
   onChange: (next: T) => void
   /** 屏幕阅读器读到的名字。原生 select 有 aria-label，换掉之后得自己带上。 */
   label: string
   className?: string | undefined
+  descriptionId?: string | undefined
 }) {
   const [open, setOpen] = useState(false)
   const [active, setActive] = useState(0)
-  /** 往上弹还是往下弹。弹窗只有 328px 宽、六百多高，往下不够是常态而不是边角。 */
+  /** 根据触发器与视口边界的距离选择菜单方向。 */
   const [drop, setDrop] = useState<'down' | 'up'>('down')
   const rootRef = useRef<HTMLDivElement>(null)
   const listRef = useRef<HTMLDivElement>(null)
@@ -120,9 +125,22 @@ export function Select<T extends string>({
      */
     const trigger = rootRef.current?.getBoundingClientRect()
     const height = listRef.current?.offsetHeight ?? 0
-    if (trigger && trigger.bottom + height + 8 > window.innerHeight) setDrop('up')
-    else setDrop('down')
+    if (!trigger) return
+    const below = window.innerHeight - trigger.bottom
+    setDrop(height + 8 > below && (trigger.top ?? trigger.bottom) > below ? 'up' : 'down')
   }, [open, selected])
+
+  useLayoutEffect(() => {
+    if (!open) return
+    // Keep keyboard navigation inside the menu, without scrolling the page behind it.
+    const list = listRef.current
+    const item = list?.querySelector<HTMLElement>('[data-active="true"]')
+    if (!list || !item) return
+    if (item.offsetTop < list.scrollTop) list.scrollTop = item.offsetTop
+    else if (item.offsetTop + item.offsetHeight > list.scrollTop + list.clientHeight) {
+      list.scrollTop = item.offsetTop + item.offsetHeight - list.clientHeight
+    }
+  }, [active, open])
 
   const commit = (next: T): void => {
     onChange(next)
@@ -138,6 +156,9 @@ export function Select<T extends string>({
       return
     }
     switch (event.key) {
+      case 'Tab':
+        close(false)
+        break
       case 'Escape':
         event.preventDefault()
         close(true)
@@ -185,6 +206,11 @@ export function Select<T extends string>({
       <button
         type="button"
         className="select-trigger"
+        value={value}
+        role="combobox"
+        aria-controls={open ? listId : undefined}
+        aria-activedescendant={open ? `${listId}-${active}` : undefined}
+        aria-describedby={descriptionId}
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-label={label}
@@ -214,24 +240,31 @@ export function Select<T extends string>({
           data-drop={drop}
         >
           {options.map((option, index) => (
-            <button
-              type="button"
-              key={option.value}
-              role="option"
-              aria-selected={option.value === value}
-              className="select-option"
-              data-active={index === active}
-              data-selected={option.value === value}
-              // 用 mousedown 而不是 click：click 之前会先发生 blur，
-              // 那一瞬间列表已经关了，点击就落空了。
-              onMouseDown={(event) => {
-                event.preventDefault()
-                commit(option.value)
-              }}
-              onMouseEnter={() => setActive(index)}
-            >
-              {option.label}
-            </button>
+            <Fragment key={option.value}>
+              {option.group && option.group !== options[index - 1]?.group &&
+                <span className="select-group" role="presentation">{option.group}</span>}
+              <button
+                type="button"
+                value={option.value}
+                aria-label={option.group ? `${option.group} · ${option.label}` : undefined}
+                tabIndex={-1}
+                id={`${listId}-${index}`}
+                role="option"
+                aria-selected={option.value === value}
+                className="select-option"
+                data-active={index === active}
+                data-selected={option.value === value}
+                // 用 mousedown 而不是 click：click 之前会先发生 blur，
+                // 那一瞬间列表已经关了，点击就落空了。
+                onMouseDown={(event) => {
+                  event.preventDefault()
+                  commit(option.value)
+                }}
+                onMouseEnter={() => setActive(index)}
+              >
+                {option.label}
+              </button>
+            </Fragment>
           ))}
         </div>
       ) : null}
@@ -269,19 +302,19 @@ export function SenseList({ senses, meaning }: { senses: readonly WordSense[]; m
 }
 
 export function Empty({
-  emoji,
+  icon,
   title,
   hint,
   action,
 }: {
-  emoji: string
+  icon: ReactNode
   title: string
   hint?: string | undefined
   action?: ReactNode
 }) {
   return (
     <div className="empty">
-      <div className="empty-emoji">{emoji}</div>
+      <div className="empty-icon">{icon}</div>
       <div className="empty-title">{title}</div>
       {hint ? <div>{hint}</div> : null}
       {action}

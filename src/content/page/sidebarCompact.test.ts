@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { CONTENT_HOST_ID } from '@/shared/constants.ts'
 import { PageTranslator } from './pageTranslator.ts'
 import { ORIGINAL_TEXT_ATTR } from './inPlaceText.ts'
 import { sendMessage } from '@/services/messaging.ts'
@@ -71,11 +72,11 @@ describe('sidebar & directory translation', () => {
 
     // Original text is preserved via tooltip + data-ara-original without clobbering existing titles.
     const homeSpan = aside.querySelector('a[href="/"] span')!
-    expect(homeSpan.getAttribute('title')).toBe('Trang Chủ')
+    expect(homeSpan.getAttribute('title')).toBeNull()
     expect(homeSpan.getAttribute(ORIGINAL_TEXT_ATTR)).toBe('Trang Chủ')
 
     const shopSpan = aside.querySelector('a[href="/shop"] span')!
-    expect(shopSpan.getAttribute('title')).toBe('Official Store')
+    expect(shopSpan.getAttribute('title')).toBeNull()
     expect(shopSpan.getAttribute(ORIGINAL_TEXT_ATTR)).toBe('Cửa Hàng')
 
     // Author name, time badge and domain inside sidebar are NOT mistranslated.
@@ -88,7 +89,7 @@ describe('sidebar & directory translation', () => {
     expect(article.querySelectorAll('.ara-translation')).toHaveLength(2)
     expect(article.querySelector('p')!.textContent).toBe('Capture the pillar and earn guild points.')
     expect(article.querySelector('button')!.textContent).toBe('译_Load more')
-    expect(article.querySelector('button')!.getAttribute('title')).toBe('Load more')
+    expect(article.querySelector('button')!.getAttribute('title')).toBeNull()
 
     // Footer boilerplate stays skipped in bilingual content range.
     expect(document.querySelector('footer')!.textContent).toBe('All rights reserved worldwide')
@@ -100,6 +101,30 @@ describe('sidebar & directory translation', () => {
     // Turning translation off restores DOM, text, and attributes 100% cleanly.
     page.stop()
     expect(document.body.innerHTML).toBe(originalHtml)
+  })
+
+  it('reveals the original in the shadow root after 350ms or immediately on focus', async () => {
+    document.body.innerHTML = WIKI_PAGE
+    const host = document.createElement('div')
+    host.id = CONTENT_HOST_ID
+    const shadow = host.attachShadow({ mode: 'open' })
+    document.body.append(host)
+    page.start({ range: 'content', targetLanguage: 'zh-CN' })
+    await settle()
+    const link = document.querySelector<HTMLAnchorElement>('aside a')!
+    const span = link.querySelector('span')!
+    span.dispatchEvent(new MouseEvent('mouseover', { bubbles: true }))
+    await vi.advanceTimersByTimeAsync(349)
+    expect(shadow.textContent).toBe('')
+    await vi.advanceTimersByTimeAsync(1)
+    expect(shadow.querySelector('[role=tooltip]')?.textContent).toBe('Trang Chủ')
+    span.dispatchEvent(new MouseEvent('mouseout', { bubbles: true }))
+    expect(shadow.textContent).toBe('')
+    link.focus()
+    expect(shadow.textContent).toBe('Trang Chủ')
+    page.stop()
+    expect(shadow.textContent).toBe('')
+    expect(document.querySelector('a[href="/shop"] span')?.getAttribute('title')).toBe('Official Store')
   })
 
   it('covers sidebar, main content, and footer comprehensively in translation-only mode and restores losslessly', async () => {
@@ -140,7 +165,8 @@ describe('sidebar & directory translation', () => {
 
     const farmSpan = document.querySelector('a[href="/farm"] span')!
     expect(farmSpan.textContent).toBe('译_Farm Vàng')
-    expect(farmSpan.getAttribute('title')).toBe('Farm Vàng')
+    expect(farmSpan.getAttribute('title')).toBeNull()
+    expect(farmSpan.getAttribute(ORIGINAL_TEXT_ATTR)).toBe('Farm Vàng')
     expect(document.querySelectorAll('aside .ara-translation')).toHaveLength(0)
 
     // Switch to translation-only, then back to bilingual, then stop.
@@ -152,7 +178,8 @@ describe('sidebar & directory translation', () => {
     page.setTranslationOnly(false)
     await settle()
     expect(farmSpan.textContent).toBe('译_Farm Vàng')
-    expect(farmSpan.getAttribute('title')).toBe('Farm Vàng')
+    expect(farmSpan.getAttribute('title')).toBeNull()
+    expect(farmSpan.getAttribute(ORIGINAL_TEXT_ATTR)).toBe('Farm Vàng')
 
     page.stop()
     li.remove()

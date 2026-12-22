@@ -4,6 +4,7 @@ import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { setLanguage } from '@/i18n/index.ts'
 import { createMemoryAdapter, setStorageAdapter } from '@/storage/area.ts'
+import { editionPatch } from '@/shared/theme.ts'
 import { Options } from './Options.tsx'
 import { downloadText } from '@/services/exportService.ts'
 import { getSettings, watchSettings, saveSettings } from '@/storage/repositories/settingsRepo.ts'
@@ -50,6 +51,7 @@ beforeEach(async () => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  delete document.documentElement.dataset.edition
   setStorageAdapter(null)
   vi.unstubAllGlobals()
   vi.useRealTimers()
@@ -58,20 +60,20 @@ afterEach(() => {
 })
 
 describe('设置导航', () => {
-  it('翻翻模式是独立一级入口，不再混在划词与翻译页', () => {
+  it('翻翻高亮是独立一级入口，不再混在网页与划词页', () => {
     const tabs = [...container.querySelectorAll<HTMLButtonElement>('.settings-tab')]
     const labels = tabs.map((tab) => tab.textContent)
-    expect(labels).toContain('划词与翻译')
-    expect(labels).toContain('翻翻模式')
-    expect(labels).toContain('配置同步')
+    expect(labels).toContain('网页与划词')
+    expect(labels).toContain('翻翻高亮')
+    expect(labels).toContain('数据与快捷键')
     expect(labels).not.toContain('配置恢复')
     expect(labels).not.toContain('GitHub 同步')
     expect(labels).not.toContain('GitHub 仓库')
 
-    act(() => tabs.find((tab) => tab.textContent === '划词与翻译')!.click())
+    act(() => tabs.find((tab) => tab.textContent === '网页与划词')!.click())
     expect(container.querySelector('.fanfan-settings')).toBeNull()
 
-    act(() => tabs.find((tab) => tab.textContent === '翻翻模式')!.click())
+    act(() => tabs.find((tab) => tab.textContent === '翻翻高亮')!.click())
     expect(location.hash).toBe('#fanfan')
     expect(container.querySelector('.fanfan-settings')).not.toBeNull()
   })
@@ -85,7 +87,7 @@ it('我的数据导出仅包含配置和密钥，不包含词卡、复习记录�
     await storage().set(STORAGE_KEYS.reviewLog, ['review-must-not-export'])
     await storage().set(STORAGE_KEYS.explainCache, { marker: 'cache-must-not-export' })
   })
-  await act(async () => [...container.querySelectorAll<HTMLButtonElement>('.settings-tab')].find((tab) => tab.textContent === '配置同步')!.click())
+  await act(async () => [...container.querySelectorAll<HTMLButtonElement>('.settings-tab')].find((tab) => tab.textContent === '数据与快捷键')!.click())
   expect(container.querySelector('.configuration-section')).not.toBeNull()
   const githubDetails = [...container.querySelectorAll('details')].find((item) => item.querySelector('summary')?.textContent === 'GitHub 配置')!
   expect(githubDetails.open).toBe(false)
@@ -176,4 +178,83 @@ it('labels outages and temporary providers and can make the fallback permanent',
   expect(container.textContent).not.toContain('正在临时使用')
   expect(container.textContent).not.toContain('故障中')
   expect(container.querySelector('.toast-fixed')?.textContent).toContain('已切换至 小米 MiMo')
+})
+
+const navigateTo = async (name: string) => {
+  const tab = [...container.querySelectorAll<HTMLButtonElement>('.settings-tab')].find(item => item.textContent === name)!
+  await act(async () => tab.click())
+}
+const clickLabel = async (name: string) => {
+  const button = [...container.querySelectorAll('button')].find(item => item.textContent === name)!
+  await act(async () => button.click())
+}
+
+it('keeps advanced rules collapsed and reflects external edits without resetting a user-opened accordion', async () => {
+  expect(container.querySelectorAll('.settings-tab')).toHaveLength(6)
+  expect(container.querySelector('aside.settings-preview')?.textContent).toContain('Be water, my friend.')
+  await navigateTo('网页与划词')
+  const accordion = container.querySelector<HTMLDetailsElement>('details.ff-accordion')!
+  expect(accordion.open).toBe(false)
+  expect(accordion.querySelector('summary')?.textContent).toContain('默认值')
+  act(() => accordion.querySelector('summary')!.click())
+  expect(accordion.open).toBe(true)
+  await act(async () => { await saveSettings({ pageTranslationConcurrency: 5, translationMode: 'translationOnly' }) })
+  expect(accordion.open).toBe(true)
+  expect(accordion.querySelector('summary')?.textContent).toContain('已修改 1 项')
+  expect(container.querySelector('.preview-original')).toBeNull()
+  expect(container.querySelector('.preview-translation')).not.toBeNull()
+  await clickLabel('intuition')
+  expect(container.querySelector('.preview-lookup')).toBeNull()
+})
+
+it('persists an edition in one change and reflects a popup switch without reloading the page', async () => {
+  await navigateTo('网页与划词')
+  const winter = container.querySelector<HTMLButtonElement>('[data-choice=christmas]')!
+  const classic = container.querySelector<HTMLButtonElement>('[data-choice=default]')!
+  expect(classic.getAttribute('aria-checked')).toBe('true')
+  await act(async () => winter.click())
+  expect(document.documentElement.dataset.edition).toBe('christmas')
+  const saved = await getSettings()
+  expect(saved).toMatchObject({ themeEdition: 'christmas', christmasPromptDismissed: true, fanfanPalette: 'warmField' })
+  expect(winter.getAttribute('aria-checked')).toBe('true')
+  expect(container.querySelector('aside')?.textContent).toContain('琥珀灯影')
+  await act(async () => { await saveSettings(editionPatch(saved, 'default')) })
+  expect(classic.getAttribute('aria-checked')).toBe('true')
+  expect(container.querySelector('aside')?.textContent).toContain('琥珀灯影')
+  await navigateTo('翻翻高亮')
+  await clickLabel('点状下划线')
+  expect((await getSettings()).fanfanHighlightStyle).toBe('underline')
+  expect(container.querySelector('.preview-paper')?.getAttribute('data-style')).toBe('underline')
+})
+
+it('previews subtitle mode, opacity and scale from storage and keeps custom dropdowns on every pane', async () => {
+  await navigateTo('视频字幕')
+  const captions = container.querySelector<HTMLElement>('.preview-captions')!
+  expect(captions.querySelector('span')).not.toBeNull()
+  await act(async () => { await saveSettings({ videoSubtitleMode: 'translationOnly', videoSubtitleBackground: 0, videoSubtitleFontScale: 1.25 }) })
+  expect(captions.querySelector('span')).toBeNull()
+  expect(captions.dataset.clear).toBe('true')
+  expect(captions.style.fontSize).toBe('21.25px')
+  expect(container.querySelector('select')).toBeNull()
+  await navigateTo('模型服务')
+  await clickLabel('小米 MiMo')
+  expect(container.querySelector('select')).toBeNull()
+  expect(container.querySelector<HTMLDetailsElement>('details.ff-accordion')?.open).toBe(false)
+})
+
+it('calls the configured model only on demand and clears the returned meaning on a provider change', async () => {
+  const send = vi.fn(async (_message: { type: string }) => ({
+    ok: true, data: { explanation: { word: 'water', contextMeaning: '适应环境的能力' } },
+  }))
+  vi.stubGlobal('chrome', { ...chrome, runtime: { sendMessage: send } })
+  expect(send).not.toHaveBeenCalled()
+  await clickLabel('测试连接')
+  expect(send).toHaveBeenCalledWith({
+    type: 'provider/test',
+    payload: expect.objectContaining({ text: 'water', context: 'Be water, my friend.', pageTitle: 'Bruce Lee' }),
+  })
+  expect(container.querySelector('.settings-preview .ff-context-note')?.textContent).toContain('适应环境的能力')
+  await clickLabel('小米 MiMo')
+  expect(container.textContent).not.toContain('适应环境的能力')
+  expect(send.mock.calls.filter(([message]) => message.type === 'provider/test')).toHaveLength(1)
 })

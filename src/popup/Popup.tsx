@@ -1,7 +1,9 @@
 import { getConfigState } from '@/configuration/state.ts'
 import { useEffect, useMemo, useState } from 'react'
-import { Select, Toggle } from '@/components/index.tsx'
-import { BrandMark, ExternalIcon, SettingsIcon } from '@/components/icons.tsx'
+import './popup.css'
+import { CHRISTMAS_VISUALS_ENABLED, applyEdition, editionPatch, isChristmasSeason } from '@/shared/theme.ts'
+import { SegmentedControl, Toggle } from '@/components/index.tsx'
+import { BookmarkIcon, BrandMark, CloseIcon, SettingsIcon } from '@/components/icons.tsx'
 import { useActivity, useEntries, useSettings } from '@/components/hooks.ts'
 import { computeStreak, todayActivity } from '@/storage/repositories/activityRepo.ts'
 import { countDue, remainingToday } from '@/flashcard/scheduler.ts'
@@ -11,33 +13,21 @@ import type { ResolvedLanguage } from '@/i18n/index.ts'
 import { providerApiKey, providerLabel, providerMeta, type Settings } from '@/types/settings.ts'
 import { unique } from '@/shared/utils.ts'
 
-/**
- * The popup is a launcher and a switch, not a workspace.
- *
- * Three numbers, one per-site toggle, three buttons. Anything that needs
- * scrolling belongs in the app page.
- */
-/**
- * Key labels, in the symbols the user's own keyboard is wearing.
- *
- * `Alt` is one declaration in the manifest and two different keycaps in the
- * world; showing a Mac reader "Alt" makes them look for a key that is not there.
- */
 const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.userAgent)
 
-/**
- * 版本号从 manifest 读，不写死。
- *
- * 写死的版本号只会在某一次发布时忘记改，然后长期显示一个错的数字——而它存在的
- * 全部意义就是「让人一眼看出装的是哪一版」。取不到时返回空串，由调用方决定不渲染，
- * 总比显示一个 `vundefined` 好。
- */
-/**
- * 项目主页，跟着**界面语言**走，不跟着浏览器走。
- *
- * 读者把界面切成英文，是在说「英文我读得动」——那这个链接也该带他去英文页，
- * 而不是去一个他刚刚主动切走的语言。
- */
+type PageStatus = { translating?: boolean; hasVideo?: boolean; translated?: number; hits?: number }
+
+function SeasonIcon({ active, gift = false }: { active: boolean; gift?: boolean }) {
+  return (
+    <svg width={gift ? 16 : 12} height={gift ? 16 : 12} viewBox="0 0 24 24" aria-hidden="true" fill="none" strokeLinecap="round" strokeLinejoin="round">
+      {active
+        ? <path fill="var(--xmas-gold-star, currentColor)" d="M10 1Q11 11 20 12Q11 13 10 23Q9 13 0 12Q9 11 10 1M20 0Q20 4 24 5Q20 6 20 10Q19 6 16 5Q19 4 20 0" />
+        : <path stroke="var(--success)" strokeWidth="2" d="m12 2-7 10h4l-6 6h18l-6-6h4L12 2Zm0 16v4" />}
+      {gift && <g fill="var(--danger)"><circle cx="18" cy="9" r="2.5"/><circle cx="21" cy="13" r="2"/></g>}
+    </svg>
+  )
+}
+
 export function aboutUrl(language: ResolvedLanguage): string {
   return language === 'en'
     ? 'https://luffyliu.com/en/fanfan-cards/'
@@ -52,19 +42,28 @@ function extensionVersion(): string {
   }
 }
 
-const KEY_LABELS: Record<Exclude<Settings['paragraphTriggerKey'], 'off'>, string> = {
-  backtick: '`',
-  alt: IS_MAC ? '⌥' : 'Alt',
-  ctrl: IS_MAC ? '⌘' : 'Ctrl',
-  shift: IS_MAC ? '⇧' : 'Shift',
-}
-
 export function Popup() {
   const { t, language } = useI18n()
   const version = extensionVersion()
   const { entries, loading } = useEntries()
   const activity = useActivity()
-  const { settings, update } = useSettings()
+  const { settings, update, loading: readingSettings } = useSettings()
+  const [failure, setFailure] = useState(false)
+  const [pending, setPending] = useState<Partial<Settings> | null>(null)
+  const edition = pending?.themeEdition ?? settings.themeEdition
+  const christmas = edition === 'christmas'
+  const showPrompt = CHRISTMAS_VISUALS_ENABLED && !readingSettings && !christmas && isChristmasSeason() &&
+    !(pending?.christmasPromptDismissed ?? settings.christmasPromptDismissed)
+  async function changeEdition(patch: Partial<Settings>) {
+    if (pending) return
+    setPending(patch)
+    setFailure(false)
+    if (patch.themeEdition) applyEdition(patch.themeEdition)
+    try { await update(patch) }
+    catch { applyEdition(settings.themeEdition); setFailure(true) }
+    finally { setPending(null) }
+  }
+  const toggleEdition = () => void changeEdition(editionPatch(settings, christmas ? 'default' : 'christmas'))
   const [needsDirectory, setNeedsDirectory] = useState(false)
   useEffect(() => {
     let alive = true
@@ -75,7 +74,9 @@ export function Popup() {
   }, [])
   const [host, setHost] = useState('')
   const [tabId, setTabId] = useState<number | null>(null)
-  const [translating, setTranslating] = useState(false)
+  const [page, setPage] = useState<PageStatus>({})
+  const translating = page.translating === true
+  const [switching, setSwitching] = useState(false)
   // 安装前就开着的标签页里没有内容脚本；这里探一下，没人应就提示刷新，不再静默失败。
   const [needsReload, setNeedsReload] = useState(false)
   const [shortcuts, setShortcuts] = useState<Record<string, string>>({})
@@ -93,51 +94,47 @@ export function Popup() {
   }, [])
 
   useEffect(() => {
-    void chrome.tabs.query({ active: true, currentWindow: true }).then(async (tabs) => {
-      const tab = tabs[0]
-      const url = tab?.url ?? ''
+    let active = true
+    void chrome.tabs.query({ active: true, currentWindow: true }).then(async ([tab]) => {
+      if (tab?.id === undefined || !/^https?:/i.test(tab.url ?? '')) return
+      const hostname = new URL(tab.url!).hostname
+      const key = `ara:translateHost:${hostname}`
       try {
-        setHost(new URL(url).hostname)
+        const status: PageStatus | undefined = await chrome.tabs.sendMessage(tab.id, { type: 'content/ping' })
+        const state = status ?? { translating: (await chrome.storage.session.get(key))[key] === true }
+        if (active) setPage(state)
       } catch {
-        setHost('')
+        if (active) setNeedsReload(true)
       }
-      if (tab?.id === undefined) return
-      setTabId(tab.id)
-      if (/^https?:/i.test(url)) {
-        chrome.tabs
-          .sendMessage(tab.id, { type: 'content/ping' })
-          .then(() => setNeedsReload(false))
-          .catch(() => setNeedsReload(true))
-      }
-
-      // Host-keyed, like the worker stores it: a tab id would go stale the
-      // moment the site navigated.
-      const host = (() => {
-        try {
-          return new URL(url).hostname
-        } catch {
-          return ''
-        }
-      })()
-      if (!host) return
-      const key = `ara:translateHost:${host}`
-      const stored = await chrome.storage.session.get(key)
-      setTranslating(stored[key] === true)
+      if (active) { setHost(hostname); setTabId(tab.id) }
     })
+    return () => { active = false }
   }, [])
 
-  const reloadTab = () => {
-    if (tabId === null) return
-    void chrome.tabs.reload(tabId)
-    window.close()
-  }
+  useEffect(() => {
+    if (tabId === null || (!translating && !settings.fanfanMode)) return
+    let active = true
+    const timer = window.setInterval(async () => {
+      try {
+        const status: PageStatus | undefined = await chrome.tabs.sendMessage(tabId, { type: 'content/ping' })
+        if (active && status) setPage(status)
+      } catch {
+        if (active) setNeedsReload(true)
+        clearInterval(timer)
+      }
+    }, 1200)
+    return () => { active = false; clearInterval(timer) }
+  }, [tabId, translating, settings.fanfanMode])
 
-  const togglePageTranslation = () => {
-    if (tabId === null) return
-    void chrome.tabs
-      .sendMessage(tabId, { type: 'content/toggle-page-translation' })
-      .catch(() => undefined)
-    window.close()
+  const togglePageTranslation = async () => {
+    if (tabId === null || switching) return
+    setSwitching(true)
+    try {
+      const state: PageStatus = await chrome.tabs.sendMessage(tabId, { type: 'content/toggle-page-translation' })
+      if (typeof state?.translating !== 'boolean') setNeedsReload(true)
+      else setPage(current => ({ ...current, ...state, translated: 0 }))
+    } catch { setNeedsReload(true) }
+    finally { setSwitching(false) }
   }
 
   const stats = useMemo(() => {
@@ -170,241 +167,117 @@ export function Popup() {
     void update({ blockedHosts: blocked })
   }
 
+  const openSettings = () => {
+    void chrome.runtime.openOptionsPage()
+    window.close()
+  }
+  const ready = !provider.requiresKey || Boolean(providerApiKey(settings))
+  const displayModes = [
+    { value: 'bilingual', label: t('popup.bilingual') },
+    { value: 'translationOnly', label: t('popup.translation') },
+  ] as const
+  const unavailable = tabId === null || needsReload || switching
+  const shortcut = shortcuts['translate-page']
   return (
-    <div className="popup">
-      <div className="popup-head">
-        <BrandMark size={26} />
-        <div style={{ lineHeight: 1.3 }}>
-          <div style={{ fontWeight: 700 }}>{t('app.name')}</div>
-          <div className="faint">
-            {providerLabel(provider)}
-            {provider.requiresKey && !providerApiKey(settings) ? t('popup.provider.no_key') : ''}
-          </div>
-        </div>
-        {/*
-          版本号贴在页头右上角。
-          它不是给读者每天看的，是「出问题时第一个要问的数字」——所以要在
-          随手就能打开的地方，但不能抢走三个统计数字的位置。
-        */}
-        <div className="popup-head-actions">
-          {version ? (
-            <span className="popup-version" title={t('popup.version.title')}>
-              v{version}
-            </span>
-          ) : null}
-          {/*
-            设置挪到页头。
-            它是「偶尔来一次」的入口，占着底部一整行不值——那一行的高度
-            正是弹窗从「一屏装得下」变成「要滚动」的那几十像素之一。
-          */}
-          <button
-            className="icon-btn"
-            title={t('popup.action.open_settings')}
-            aria-label={t('popup.action.open_settings')}
-            onClick={() => {
-              void chrome.runtime.openOptionsPage()
-              window.close()
-            }}
-          >
-            <SettingsIcon size={16} />
-          </button>
-        </div>
-      </div>
-
-      {needsDirectory ? <div className="banner">
-        <p>{t('config.start_title')}</p>
-        <button className="btn btn-primary" onClick={() => {
-          void chrome.runtime.openOptionsPage()
+    <div className="popup ff-xmas-ribbon-card">
+      <header className="popup-head">
+        <button className="popup-about" title={t('popup.about')} onClick={() => {
+          void chrome.tabs.create({ url: aboutUrl(language) })
           window.close()
-        }}>{t('config.choose_directory')}</button>
-      </div> : null}
-      {needsReload ? (
-        <div className="banner" style={{ marginBottom: 10, display: 'flex', gap: 10, alignItems: 'center' }}>
-          <span style={{ flex: 1 }}>{t('popup.reload.hint')}</span>
-          <button className="btn btn-primary btn-sm" onClick={reloadTab}>
-            {t('popup.reload.action')}
+        }}><BrandMark size={24} />{t('app.name')}</button>
+        <span className="popup-model" data-ready={ready}
+          title={providerLabel(provider) + (ready ? '' : t('popup.provider.no_key'))}>
+          <span>{providerLabel(provider)}</span>
+        </span>
+        <button className="ff-xmas-switch-pill" aria-pressed={christmas} disabled={!!pending || readingSettings}
+          onClick={toggleEdition}>
+          <SeasonIcon active={christmas} />{t(christmas ? (CHRISTMAS_VISUALS_ENABLED ? 'popup.season.on' : 'popup.season.selected') : 'popup.season.off')}
+        </button>
+        <button className="icon-btn" aria-label={t('popup.action.open_settings')}
+          title={`${t('popup.action.open_settings')} · v${version}`} onClick={openSettings}>
+          <SettingsIcon size={16} />
+        </button>
+      </header>
+      <div className="popup-prompt" data-open={showPrompt} inert={!showPrompt}>
+        <div><div className="ff-xmas-update-banner">
+          <SeasonIcon active={false} gift />
+          <span>{t('popup.season.intro')}</span>
+          <button className="ff-xmas-banner-cta" onClick={toggleEdition}>{t('popup.season.try')}</button>
+          <button className="icon-btn" aria-label={t('popup.season.dismiss')}
+            onClick={() => void changeEdition({ christmasPromptDismissed: true })}><CloseIcon size={12} /></button>
+        </div></div>
+      </div>
+      {failure && <span role="alert">{t('feedback.failed')}</span>}
+      {needsDirectory && <button className="btn btn-sm" title={t('config.start_title')} onClick={openSettings}>{t('config.choose_directory')}</button>}
+      {needsReload && <button className="btn btn-sm" title={t('popup.reload.hint')} onClick={() => {
+        if (tabId !== null) void chrome.tabs.reload(tabId)
+        window.close()
+      }}>{t('popup.reload.action')}</button>}
+      <section className="popup-hero" data-active={translating}>
+        <button className="popup-translate" aria-label={t(translating ? 'popup.action.restore' : 'popup.action.translate')}
+          aria-pressed={translating} disabled={unavailable} onClick={togglePageTranslation}>
+          <span className="popup-book">
+            <svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 6Q8 3 2 5v14q5-2 10 1 5-3 10-1V5q-6-2-10 1v14M6 9h2m8 0h2m-2 4h2"/>
+            </svg>
+          </span>
+          <span className="popup-domain">
+            <strong>{translating ? <>
+              {t(settings.translationMode === 'bilingual' ? 'popup.bilingual' : 'popup.translation')}
+              {page.translated !== undefined && ` · ${t('popup.progress', { count: page.translated })}`}
+            </> : t('popup.action.translate')}</strong>
+            <small title={host}>{host || t('popup.site.unsupported')}</small>
+          </span>
+          {shortcut && !translating && <kbd className="key-hint">{shortcut}</kbd>}
+          <span className="toggle" data-on={translating} aria-hidden="true" />
+        </button>
+        {translating && <div className="popup-modes">
+          <SegmentedControl<Settings['translationMode']> value={settings.translationMode} options={displayModes}
+            onChange={translationMode => void update({ translationMode })} />
+          <button className="btn btn-sm" onClick={togglePageTranslation} disabled={unavailable}>{t('popup.action.restore')}</button>
+        </div>}
+      </section>
+      <section className="popup-group">
+        <div>{t('popup.reading')}
+          <SegmentedControl<Settings['triggerMode']> value={settings.triggerMode} options={[
+            { value: 'button', label: t('popup.trigger.button') },
+            { value: 'auto', label: t('popup.trigger.auto') },
+            { value: 'hotkey', label: t('popup.trigger.hotkey', { key: IS_MAC ? '⌥' : 'Alt' }) },
+          ]} onChange={triggerMode => void update({ triggerMode })} />
+        </div>
+        <div>{t('popup.highlight')}
+          {settings.fanfanMode && page.hits !== undefined && <span className="popup-hits">{t('popup.hits', { count: page.hits })}</span>}
+          <Toggle checked={settings.fanfanMode} onChange={fanfanMode => void update({ fanfanMode })} label={t('fanfan.mode.aria')} />
+        </div>
+        <div title={host}>
+          {settings.enabled ? (host ? t('popup.host') : t('popup.site.unsupported')) : t('popup.site.globally_off')}
+          <Toggle checked={!!host && siteEnabled && settings.enabled} disabled={!host || !settings.enabled}
+            onChange={toggleSite} label={t('popup.site.aria')} />
+        </div>
+        {page.hasVideo && <div>
+          <button className="btn btn-sm" disabled={unavailable} title={t('popup.action.pick_subtitle.hint')}
+            onClick={() => {
+              if (tabId === null) return
+              void chrome.tabs.sendMessage(tabId, { type: 'content/pick-subtitle' }).catch(() => undefined)
+              window.close()
+            }}>
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" strokeWidth="1.5" aria-hidden="true"><rect x="1" y="3" width="18" height="14" rx="3"/><path d="M4 10h3m2 0h6M4 13h8m1 0h3"/></svg>
+            {t('popup.action.pick_subtitle')}
           </button>
+        </div>}
+      </section>
+      <footer className="popup-pulse">
+        <div>
+          <strong>{loading ? '—' : t('popup.library', { count: stats.total })}</strong>
+          <small>{t('popup.pulse', { days: stats.streak, saved: stats.today.saved })}</small>
         </div>
-      ) : null}
-
-      {/* The popup gets ~200ms of first impression; rendering 0 and then
-          snapping to the real number reads as a broken extension. */}
-      <div className="popup-stats">
-        <div className="card popup-stat">
-          <div className="stat-value">{loading ? '—' : stats.total}</div>
-          <div className="faint">{t('popup.stat.saved')}</div>
-        </div>
-        <div className="card popup-stat">
-          <div
-            className="stat-value"
-            style={{ color: stats.todayLeft > 0 ? 'var(--primary-ink)' : undefined }}
-            title={t('popup.stat.due_today.title', {
-              due: stats.due,
-              goal: settings.dailyReviewGoal,
-              reviewed: stats.today.reviewed,
-            })}
-          >
-            {loading ? '—' : stats.todayLeft}
-          </div>
-          <div className="faint">{t('popup.stat.due_today')}</div>
-        </div>
-        <div className="card popup-stat">
-          <div className="stat-value">{loading ? '—' : stats.streak}</div>
-          <div className="faint">{t('popup.stat.streak')}</div>
-        </div>
-      </div>
-
-      {/*
-        The paragraph gesture belongs here rather than only in settings: it is
-        something you reach for mid-article — "this page is fine, that bit is
-        not" — so burying it a page away means never changing it.
-      */}
-      <div className="card card-pad" style={{ padding: 12, marginBottom: 10 }}>
-        <div className="row-between" style={{ gap: 10 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{t('popup.paragraph.title')}</div>
-            <div className="faint" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {settings.paragraphTriggerKey === 'off'
-                ? t('popup.paragraph.off')
-                : t('popup.paragraph.hint', { key: KEY_LABELS[settings.paragraphTriggerKey] })}
-            </div>
-          </div>
-          <Select
-            className="popup-select"
-            value={settings.paragraphTriggerKey}
-            label={t('popup.paragraph.aria')}
-            options={[
-              { value: 'backtick', label: KEY_LABELS.backtick },
-              { value: 'alt', label: KEY_LABELS.alt },
-              { value: 'ctrl', label: KEY_LABELS.ctrl },
-              { value: 'shift', label: KEY_LABELS.shift },
-              { value: 'off', label: t('common.off') },
-            ]}
-            onChange={(next) => void update({ paragraphTriggerKey: next })}
-          />
-        </div>
-      </div>
-
-      {/*
-        译文怎么显示。整页翻译和悬停整段翻译共用。
-        和触发键一样，这是读到一半才会做的决定——「这篇我要快速扫完」和
-        「这篇我要对着学」是两种读法，埋进设置页就等于不存在。
-      */}
-      <div className="card card-pad" style={{ padding: 12, marginBottom: 10 }}>
-        <div className="row-between" style={{ gap: 10 }}>
-          <div style={{ minWidth: 0 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{t('popup.display_mode.title')}</div>
-            <div className="faint" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
-              {settings.translationMode === 'translationOnly'
-                ? t('popup.display_mode.hint_translation_only')
-                : t('popup.display_mode.hint_bilingual')}
-            </div>
-          </div>
-          <Select
-            className="popup-select"
-            value={settings.translationMode}
-            label={t('popup.display_mode.aria')}
-            options={[
-              { value: 'bilingual', label: t('popup.display_mode.bilingual') },
-              { value: 'translationOnly', label: t('popup.display_mode.translation_only') },
-            ]}
-            onChange={(next) => void update({ translationMode: next })}
-          />
-        </div>
-      </div>
-
-      {/*
-        两个开关一排。
-        它俩回答的是同一个问题——「这个网页上，扩展要做到什么程度」——所以本来就该
-        并排；分成两张卡多出来的那几十像素，正是弹窗从「一屏装得下」变成
-        「要滚动」的原因之一。
-      */}
-      <div className="card card-pad popup-duo">
-        <div className="popup-duo-item">
-          <div className="row-between" style={{ gap: 6 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{t('fanfan.mode.short')}</div>
-            <Toggle
-              checked={settings.fanfanMode}
-              onChange={(next) => void update({ fanfanMode: next })}
-              label={t('fanfan.mode.aria')}
-            />
-          </div>
-          <div className="faint popup-duo-hint">
-            {settings.fanfanMode ? t('fanfan.mode.hint_on') : t('fanfan.mode.hint_off')}
-          </div>
-        </div>
-
-        <div className="popup-duo-line" />
-
-        <div className="popup-duo-item">
-          <div className="row-between" style={{ gap: 6 }}>
-            <div style={{ fontWeight: 600, fontSize: 13 }}>{t('popup.site.short')}</div>
-            <Toggle
-              checked={siteEnabled && settings.enabled}
-              onChange={toggleSite}
-              label={t('popup.site.aria')}
-            />
-          </div>
-          <div className="faint popup-duo-hint">
-            {!settings.enabled
-              ? t('popup.site.globally_off')
-              : host || t('popup.site.unsupported')}
-          </div>
-        </div>
-      </div>
-
-      <div className="popup-actions">
-        {/* Match the neutral action buttons below when off so it never reads as
-            already active; switch to the brand fill only while page translation is on. */}
-        <button
-          className={translating ? 'btn btn-primary' : 'btn'}
-          aria-pressed={translating}
-          onClick={togglePageTranslation}
-          disabled={tabId === null || needsReload}
-          title={shortcuts['translate-page'] ?? 'Alt+A'}
-        >
-          {translating ? t('popup.action.restore') : t('popup.action.translate')}
-          {shortcuts['translate-page'] ? (
-            <span className="key-hint">{shortcuts['translate-page']}</span>
-          ) : null}
+        <button className="btn btn-sm" aria-label={t('popup.action.vocabulary')} onClick={() => open('#/vocabulary')}><BookmarkIcon /></button>
+        <button className="btn btn-sm btn-primary" title={t('popup.stat.due_today.title', {
+          due: stats.due, goal: settings.dailyReviewGoal, reviewed: stats.today.reviewed,
+        })} onClick={() => open('#/flashcard')}>
+          {t('popup.review')}{!loading && stats.todayLeft > 0 && ` (${stats.todayLeft})`}
         </button>
-        <button className="btn" onClick={() => open('#/flashcard')}>
-          {!loading && stats.todayLeft > 0
-            ? t('popup.action.review_count', { count: stats.todayLeft })
-            : t('popup.action.review')}
-        </button>
-        <button className="btn" onClick={() => open('#/vocabulary')}>
-          {t('popup.action.vocabulary')}
-        </button>
-        {/* 自己画字幕的播放器（B 站、课程网站）：点一下字幕区域，之后那里自动翻译。 */}
-        <button
-          className="btn"
-          disabled={tabId === null || needsReload}
-          title={t('popup.action.pick_subtitle.hint')}
-          onClick={() => {
-            if (tabId === null) return
-            void chrome.tabs.sendMessage(tabId, { type: 'content/pick-subtitle' }).catch(() => undefined)
-            window.close()
-          }}
-        >
-          {t('popup.action.pick_subtitle')}
-        </button>
-      </div>
-
-      <div className="popup-foot faint">
-        <span>{t('popup.today', { saved: stats.today.saved, reviewed: stats.today.reviewed })}</span>
-        <span aria-hidden="true">·</span>
-        <button
-          className="popup-link"
-          onClick={() => {
-            void chrome.tabs.create({ url: aboutUrl(language) })
-            window.close()
-          }}
-        >
-          {t('popup.about')}
-          <ExternalIcon size={11} />
-        </button>
-      </div>
+      </footer>
     </div>
   )
 }

@@ -29,10 +29,17 @@ const render = async (patch: Partial<Props> = {}) => {
   await act(async () => { root.render(<ModelPicker {...props} />) })
 }
 const button = (text: string) => [...host.querySelectorAll('button')].find(item => item.textContent === text)!
-const select = () => host.querySelector('select')!
-const options = () => [...select().options].map(item => item.value)
+const select = () => host.querySelector<HTMLButtonElement>('.select-trigger')!
+const options = () => {
+  if (select().getAttribute('aria-expanded') === 'false') act(() => select().click())
+  return [...host.querySelectorAll<HTMLButtonElement>('[role=option]')].map(item => item.value)
+}
 const clickFetch = async () => { await act(async () => { host.querySelector('button')!.click() }) }
-const choose = async (value: string) => { await act(async () => { select().value = value; select().dispatchEvent(new Event('change', { bubbles: true })) }) }
+const choose = async (value: string) => {
+  const index = options().indexOf(value)
+  const option = host.querySelectorAll('[role=option]')[index]!
+  await act(async () => { option.dispatchEvent(new MouseEvent('mousedown', { bubbles: true })) })
+}
 const type = async (input: HTMLInputElement, value: string) => {
   await act(async () => {
     Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
@@ -75,8 +82,8 @@ it('groups built-ins and untested API candidates, deduplicates them, and never s
   expect(select().value).toBe('my-existing-model')
   expect(host.querySelector<HTMLInputElement>('[aria-label="Custom model name"]')?.value).toBe('my-existing-model')
   expect(options().filter(id => id === 'built-in-small')).toHaveLength(1)
-  expect([...host.querySelectorAll('optgroup')].map(group => group.label)).toEqual(['Current selection', 'Built-in suggestions', 'Candidates from provider'])
-  expect(host.querySelector('option[value="api-pro"]')?.textContent).toBe('api-pro (Reasoning Pro) · Not tested')
+  expect([...host.querySelectorAll('.select-group')].map(group => group.textContent)).toEqual(['Current selection', 'Built-in suggestions', 'Candidates from provider'])
+  expect(host.querySelector('[role=option][value="api-pro"]')?.textContent).toBe('api-pro (Reasoning Pro) · Not tested')
   expect(host.textContent).toContain('may be incomplete')
   expect(host.textContent).toContain('do not guarantee compatibility')
   expect(props.onChange).not.toHaveBeenCalled()
@@ -112,8 +119,8 @@ it('matches API display names for deduplicated built-in suggestions without chan
   await clickFetch()
   await type(host.querySelector<HTMLInputElement>('input[type="search"]')!, 'DEEPSEEK-V4.1-FLASH')
   expect(options()).toEqual(['deepseek-pro', 'deepseek-flash', ''])
-  expect(host.querySelectorAll('option[value="deepseek-flash"]')).toHaveLength(1)
-  expect(host.querySelector('option[value="deepseek-flash"]')?.parentElement?.getAttribute('label')).toBe('Built-in suggestions')
+  expect(host.querySelectorAll('[role=option][value="deepseek-flash"]')).toHaveLength(1)
+  expect(host.querySelector('[role=option][value="deepseek-flash"]')?.previousElementSibling?.textContent).toBe('Built-in suggestions')
   expect(host.textContent).not.toContain('No matching models')
   expect(select().value).toBe('deepseek-pro')
   expect(props.onChange).not.toHaveBeenCalled()
@@ -314,6 +321,7 @@ it('translates discovery controls and live status between Chinese and English', 
   await render()
   expect(button('获取厂商模型列表')).toBeDefined()
   await clickFetch()
+  options()
   expect(host.textContent).toContain('待测试')
   expect(host.querySelector('[role="status"]')?.getAttribute('aria-live')).toBe('polite')
   expect(host.querySelector('[role="status"]')?.textContent).toContain('已获取 2 个候选模型')

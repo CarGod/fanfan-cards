@@ -62,7 +62,7 @@ function statusLabel(status: ControlStatus): string {
   return t(STATUS_KEY[status])
 }
 
-export const BUTTON_CLASS = 'fanfan-subtitle-button' 
+export const BUTTON_CLASS = 'fanfan-subtitle-button'
 export const PANEL_CLASS = 'fanfan-subtitle-panel'
 
 /**
@@ -109,6 +109,13 @@ export class SubtitleControl {
     this.panel.hidden = true
     // 面板里的点击不该冒泡到播放器——否则每次改设置都会顺手暂停视频。
     this.panel.addEventListener('click', (event) => event.stopPropagation())
+    this.panel.addEventListener('keydown', (event) => {
+      event.stopPropagation()
+      if (event.key === 'Escape') {
+        this.closePanel()
+        this.button.focus()
+      }
+    })
 
     this.renderPanel()
   }
@@ -127,6 +134,7 @@ export class SubtitleControl {
   }
 
   closePanel(): void {
+    if (this.panel.contains(document.activeElement)) this.button.focus()
     this.open = false
     this.panel.hidden = true
     this.button.setAttribute('aria-expanded', 'false')
@@ -138,7 +146,8 @@ export class SubtitleControl {
   }
 
   private toggleOpen(): void {
-    this.open = !this.open
+    if (this.open) return this.closePanel()
+    this.open = true
     this.panel.hidden = !this.open
     this.button.setAttribute('aria-expanded', String(this.open))
   }
@@ -222,6 +231,7 @@ function row(label: string, control: HTMLElement): HTMLElement {
   wrapper.className = `${PANEL_CLASS}-row`
   const text = document.createElement('span')
   text.textContent = label
+  if (control.hasAttribute('role')) control.setAttribute('aria-label', label)
   wrapper.append(text, control)
   return wrapper
 }
@@ -282,21 +292,81 @@ function languageSelect(
   languages: ReadonlyArray<{ code: string; labelKey: MessageKey }>,
   current: string,
   onChange: (next: string) => void,
-): HTMLSelectElement {
-  const select = document.createElement('select')
-  select.className = `${PANEL_CLASS}-language`
-  select.setAttribute('aria-label', label)
-  for (const language of languages) {
-    const option = document.createElement('option')
-    option.value = language.code
-    option.textContent = t(language.labelKey)
-    select.append(option)
+): HTMLElement {
+  const root = document.createElement('div')
+  root.className = `${PANEL_CLASS}-language`
+  const trigger = document.createElement('button')
+  trigger.type = 'button'
+  trigger.setAttribute('aria-haspopup', 'listbox')
+  trigger.setAttribute('aria-expanded', 'false')
+  trigger.dataset.value = current
+  const selected = languages.find((item) => item.code === current)
+  trigger.textContent = selected ? t(selected.labelKey) : current
+  trigger.setAttribute('aria-label', `${label} · ${trigger.textContent}`)
+
+  const list = document.createElement('div')
+  list.setAttribute('role', 'listbox')
+  list.setAttribute('aria-label', label)
+  list.hidden = true
+  root.append(trigger, list)
+
+  const close = (returnFocus = false) => {
+    list.hidden = true
+    trigger.setAttribute('aria-expanded', 'false')
+    if (returnFocus) trigger.focus({ preventScroll: true })
   }
-  if (!languages.some((language) => language.code === current)) {
-    select.append(new Option(current, current))
+  const items = languages.map(({ code, labelKey }) => ({ code, name: t(labelKey) }))
+  if (!selected) items.push({ code: current, name: current })
+  const choices = items.map(({ code, name }) => {
+    const choice = document.createElement('button')
+    choice.type = 'button'
+    choice.tabIndex = -1
+    choice.setAttribute('role', 'option')
+    choice.setAttribute('aria-selected', String(code === current))
+    choice.dataset.value = code
+    choice.textContent = name
+    choice.addEventListener('click', () => {
+      close(true)
+      if (code !== current) onChange(code)
+    })
+    list.append(choice)
+    return choice
+  })
+
+  const focusChoice = (index: number) => {
+    const choice = choices[(index + choices.length) % choices.length]!
+    choice.focus({ preventScroll: true })
+    list.scrollTop = choice.offsetTop - (list.clientHeight - choice.offsetHeight) / 2
   }
-  select.value = current
-  select.addEventListener('change', () => onChange(select.value))
-  select.addEventListener('keydown', (event) => event.stopPropagation())
-  return select
+  const open = () => {
+    // Account for player clipping as well as the viewport in theatre/fullscreen.
+    const bounds = root.closest(`.${PANEL_CLASS}`)?.parentElement?.getBoundingClientRect()
+    const rect = trigger.getBoundingClientRect()
+    const above = rect.top - Math.max(bounds?.top ?? 0, 0)
+    const below = Math.min(bounds?.bottom || innerHeight, innerHeight) - rect.bottom
+    list.dataset.drop = below < 212 && above > below ? 'up' : 'down'
+    list.style.maxHeight = `${Math.max(44, Math.min(204, Math.max(above, below) - 8))}px`
+    list.hidden = false
+    trigger.setAttribute('aria-expanded', 'true')
+    focusChoice(items.findIndex(({ code }) => code === current))
+  }
+  trigger.addEventListener('click', () => list.hidden ? open() : close(true))
+  root.addEventListener('focusout', (event) => {
+    if (!root.contains(event.relatedTarget as Node | null)) close()
+  })
+  root.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape' && !list.hidden) {
+      event.stopPropagation()
+      event.preventDefault()
+      close(true)
+    }
+    if (!['ArrowDown', 'ArrowUp', 'Home', 'End'].includes(event.key)) return
+    event.preventDefault()
+    if (list.hidden) return open()
+    if (event.key === 'Home') return focusChoice(0)
+    if (event.key === 'End') return focusChoice(choices.length - 1)
+    const active = choices.indexOf(document.activeElement as HTMLButtonElement)
+    focusChoice(active + (event.key === 'ArrowDown' ? 1 : -1))
+  })
+  return root
 }

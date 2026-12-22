@@ -1,3 +1,5 @@
+import { installStyles } from '../dom/installStyles.ts'
+import { CONTENT_HOST_ID } from '@/shared/constants.ts'
 import { HOVER_CLASS } from './paragraphTranslator.ts'
 import {
   SEGMENT_SOURCE_CLASS,
@@ -29,60 +31,50 @@ export const HIDDEN_IN_TRANSLATION_ONLY =
 
 const STYLE_ID = 'fanfan-page-translation-style'
 
-const CSS = `
-/*
- * A CMS may encode several visual paragraphs in one element with <br><br>.
- * This reversible wrapper gives each one independent translation state without
- * adding a box or changing the bilingual layout.
- */
-.${SEGMENT_SOURCE_CLASS} {
-  display: contents !important;
-}
+// The highlighter measures the page when active. Otherwise the shadow host holds its tone.
+const dark = `:is([data-fanfan-backdrop="dark"], :has(> #${CONTENT_HOST_ID}[data-page-tone="dark"]))`
+const marks = `:is(.${HOVER_CLASS}, .${TRANSLATION_CLASS})`
+const active = `:is(.${TRANSLATION_CLASS}:hover, .${HOVER_CLASS} + .${TRANSLATION_CLASS})`
 
-/*
- * The paragraph about to be translated.
- *
- * An outline rather than a background: a background would fight whatever the
- * site already paints there, and on a dark site a light wash makes the text
- * unreadable for exactly as long as the key is held.
- */
+const CSS = `
+.${SEGMENT_SOURCE_CLASS} { display: contents !important; }
+
+${marks} {
+  --ara-line: rgba(212, 68, 24, 0.28);
+  --ara-line-active: rgba(212, 68, 24, 0.72);
+  --ara-wash: rgba(220, 76, 30, 0.04);
+  --ara-spark: #f26b3a;
+}
+html${dark} ${marks} {
+  --ara-line: rgba(242, 107, 58, 0.34);
+  --ara-line-active: rgba(242, 107, 58, 0.72);
+}
 .${HOVER_CLASS} {
-  outline: 2px solid rgba(255, 106, 61, 0.85) !important;
-  outline-offset: 2px;
-  border-radius: 3px;
+  box-shadow: inset 2px 0 var(--ara-line-active) !important;
+  background-color: var(--ara-wash) !important;
+  border-radius: 6px;
   cursor: pointer;
 }
 
-/*
- * A translation must read as *ours* without fighting the page.
- *
- * 边线是品牌橙。
- *
- * 设计令牌里原本的分工是「紫色 = 模型写的字，橙色 = 你该做的动作」，而这里
- * 曾经用紫色。现在页面上的规则改成了「橙色 = 我们加在你页面上的东西」——
- * 译文、翻翻模式的高亮都归它；紫色退回卡片内部，只标 AI 写的那段语境解释。
- * 页面上本来也只有我们加的东西才需要被认出来，是谁写的是打开卡片之后的事。
- *
- * 用半透明的中间调而不是固定颜色，是为了在白底文章和 x.com 的近黑底上
- * 都还成立。Without it the
- * Chinese runs straight on from the English and the two look like one mangled
- * paragraph — which is exactly how this shipped and exactly how it read.
- *
- * !important only on the two properties a site's reset would otherwise erase.
- */
 .${TRANSLATION_CLASS} {
+  position: relative;
   display: block;
-  margin: 0.45em 0 0.85em !important;
+  margin: 0.38em 0 0.88em !important;
+  padding: 2px 8px 2px 0.78em;
   font-family: inherit;
-  font-size: 0.96em;
-  line-height: 1.75;
+  font-size: 0.95em;
+  line-height: 1.74;
   color: inherit;
-  /* Translations keep the original's line structure, so they need to render it. */
+  color: color-mix(in srgb, currentColor 86%, transparent);
   white-space: pre-wrap;
-  opacity: 0.94;
-  border-left: 3px solid rgba(255, 106, 61, 0.75) !important;
-  padding-left: 0.75em;
-  animation: ara-translation-in 220ms cubic-bezier(0.2, 0.8, 0.3, 1) both;
+  border-left: 1.5px solid var(--ara-line) !important;
+  border-radius: 0 6px 6px 0;
+  transition: border-left-color 160ms cubic-bezier(.22,1,.36,1), background-color 160ms ease;
+  animation: ara-translation-in 180ms cubic-bezier(.22,1,.36,1);
+}
+html:not([data-fanfan-translation-mode="translation-only"]) ${active} {
+  border-left-color: var(--ara-line-active) !important;
+  background-color: var(--ara-wash);
 }
 
 /* The host page's original blank line provides the bottom spacing here. */
@@ -115,37 +107,27 @@ html[data-fanfan-translation-mode='translation-only'] ${HIDDEN_IN_TRANSLATION_ON
 /*
  * 原文不在了，译文就是正文。
  *
- * 那根橙色边线的意思是「这是我们附加的东西」——原文藏起来之后它就在说谎了，
+ * 那根书签边线的意思是「这是我们附加的东西」——原文藏起来之后它就在说谎了，
  * 所以撤掉，字号和不透明度也还原成正文的样子。
  *
  * 间距必须自己补上：原文 display:none 之后，它的段间距一起没了，
- * 而译文在双语模式下用的是「贴着原文」的紧凑间距（上 0.45em）。不补的话，
+ * 而译文在双语模式下用的是「贴着原文」的紧凑间距（上 0.38em）。不补的话，
  * 整页的段落会糊成一坨——这一条是写完才发现的，因为它在双语模式下完全看不出来。
  */
 html[data-fanfan-translation-mode='translation-only']
   .${TRANSLATION_CLASS}:not([data-ara-inline]) {
   border-left: none !important;
-  padding-left: 0;
+  padding: 0;
   margin: 0 0 1em !important;
   font-size: 1em;
-  opacity: 1 !important;
+  color: inherit;
 }
 
-/*
- * 行内译文在仅译文模式下取代的是原文本身，不再是补充说明——
- * 所以那对括号要去掉，左边那点让位的空隙也不需要了。
- */
-html[data-fanfan-translation-mode='translation-only']
-  .${TRANSLATION_CLASS}[data-ara-inline] {
+html[data-fanfan-translation-mode='translation-only'] .${TRANSLATION_CLASS}[data-ara-inline] {
   margin: 0 !important;
-  opacity: 1 !important;
-}
-
-html[data-fanfan-translation-mode='translation-only']
-  .${TRANSLATION_CLASS}[data-ara-inline]::before,
-html[data-fanfan-translation-mode='translation-only']
-  .${TRANSLATION_CLASS}[data-ara-inline]::after {
-  content: '';
+  color: inherit;
+  font-size: 1em;
+  background: transparent;
 }
 
 /*
@@ -174,99 +156,59 @@ html[data-fanfan-word-hover] * {
  */
 
 @keyframes ara-translation-in {
-  from {
-    opacity: 0;
-    transform: translateY(-3px);
-  }
-  to {
-    opacity: 0.94;
-    transform: none;
-  }
+  from { opacity: 0; transform: translateY(-3px); }
+  to { opacity: 1; transform: none; }
 }
 
 .${TRANSLATION_CLASS}[data-ara-inline] {
   display: inline;
   margin: 0 0 0 0.35em !important;
   border-left: none !important;
-  padding-left: 0;
-  opacity: 0.88;
+  border-radius: 4px;
+  padding: 0 .22em;
+  background: var(--ara-wash);
 }
 
-.${TRANSLATION_CLASS}[data-ara-inline]::before {
-  content: '（';
-}
-
-.${TRANSLATION_CLASS}[data-ara-inline]::after {
-  content: '）';
-}
-
-/*
- * Waiting.
- *
- * A shimmering bar rather than the words 「翻译中…」: on a feed with thirty
- * requests in flight, thirty copies of the same sentence is noise, while a
- * moving band reads as "working" at a glance and takes up exactly the room the
- * text will need. The slot reserves its line either way, so the page reflows
- * once instead of twice.
- */
 .ara-translation-pending {
   min-height: 1.25em;
-  border-left-color: rgba(255, 106, 61, 0.3) !important;
   animation: none;
 }
 
 .ara-translation-pending::after {
   content: '';
   display: block;
-  height: 0.75em;
-  width: min(62%, 22em);
-  border-radius: 3px;
-  background: linear-gradient(
-    90deg,
-    rgba(255, 106, 61, 0.16) 0%,
-    rgba(255, 106, 61, 0.38) 50%,
-    rgba(255, 106, 61, 0.16) 100%
-  );
-  background-size: 200% 100%;
-  animation: ara-shimmer 1.1s ease-in-out infinite;
+  height: 4px;
+  width: min(46%, 16em);
+  margin-block: .5em;
+  border-radius: 999px;
+  background: radial-gradient(circle, var(--ara-spark) 0%, transparent 70%) left center / 9px 8px no-repeat,
+    color-mix(in srgb, var(--ara-line) 50%, transparent);
+  animation: ara-shimmer 1.4s ease-in-out infinite alternate;
 }
 
 @keyframes ara-shimmer {
-  from {
-    background-position: 200% 0;
-  }
-  to {
-    background-position: -200% 0;
-  }
-}
-
-.${TRANSLATION_CLASS}[data-ara-inline].ara-translation-pending::before,
-.${TRANSLATION_CLASS}[data-ara-inline].ara-translation-pending::after {
-  content: '';
+  from { background-position: left center; }
+  to { background-position: right center; }
 }
 
 .${TRANSLATION_CLASS}[data-ara-inline].ara-translation-pending::after {
   display: inline-block;
-  height: 0.7em;
+  margin: 0;
   width: 4em;
   vertical-align: middle;
 }
 
-/* Someone who asked the OS for less motion gets the result, not the show. */
 @media (prefers-reduced-motion: reduce) {
   .${TRANSLATION_CLASS},
   .ara-translation-pending::after {
     animation: none !important;
+    transition: none !important;
   }
 }
 `
 
 export function injectPageStyles(): void {
-  if (document.getElementById(STYLE_ID)) return
-  const style = document.createElement('style')
-  style.id = STYLE_ID
-  style.textContent = CSS
-  document.head?.appendChild(style)
+  installStyles(STYLE_ID, CSS, '.' + TRANSLATION_CLASS)
 }
 
 export function removePageStyles(): void {

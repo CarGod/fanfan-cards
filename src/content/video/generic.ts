@@ -71,7 +71,7 @@ export function pickTextTrack<T extends TrackLike>(tracks: readonly T[], sourceL
   )
 }
 
-/** 浏览器的 cue 列表 → 我们的 Cue。去标签、并空白，空行丢掉。 */
+/** 浏览器的 cue 列表 转为 我们的 Cue。去标签、并空白，空行丢掉。 */
 export function cuesFromTrack(
   list: ArrayLike<{ startTime: number; endTime: number; text?: string }>,
 ): Cue[] {

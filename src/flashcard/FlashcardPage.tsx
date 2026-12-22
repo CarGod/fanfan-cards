@@ -1,11 +1,13 @@
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { Empty, LevelChip } from '@/components/index.tsx'
 import { ArrowLeftIcon, ArrowRightIcon, SpeakerIcon } from '@/components/icons.tsx'
 import { useEntries, useSettings } from '@/components/hooks.ts'
 import { speak } from '@/services/speech.ts'
 import { submitReview, undoReview, type ReviewRecord } from '@/services/reviewService.ts'
 import { type ReviewGrade, type VocabularyEntry } from '@/types/vocabulary.ts'
-import { formatDue, safeHostname } from '@/shared/utils.ts'
+import { StudyIcon } from '@/app/StudyIcon.tsx'
+import { highlightInSentence } from '@/app/Excerpt.tsx'
+import { DAY_MS, safeHostname } from '@/shared/utils.ts'
 import { useI18n } from '@/i18n/react.ts'
 import type { MessageKey } from '@/i18n/index.ts'
 import { buildReviewQueue, countDue, gradeCard } from './scheduler.ts'
@@ -16,11 +18,11 @@ import { buildReviewQueue, countDue, gradeCard } from './scheduler.ts'
  * 这个数组在模块加载时就求值了，真去调 `t()` 会把语言冻在那一刻——用户之后改设置
  * 按钮上还是旧语言。键在使用处再翻。
  */
-const GRADES: ReadonlyArray<{ grade: ReviewGrade; labelKey: MessageKey; className: string }> = [
-  { grade: 'forgot', labelKey: 'flashcard.grade.forgot', className: 'btn btn-ghost grade-btn' },
-  { grade: 'hard', labelKey: 'flashcard.grade.hard', className: 'btn btn-ghost grade-btn' },
-  { grade: 'good', labelKey: 'flashcard.grade.good', className: 'btn btn-primary grade-btn' },
-  { grade: 'easy', labelKey: 'flashcard.grade.easy', className: 'btn btn-ghost grade-btn' },
+const GRADES: ReadonlyArray<{ grade: ReviewGrade; labelKey: MessageKey; color: string }> = [
+  { grade: 'forgot', labelKey: 'flashcard.grade.forgot', color: 'var(--danger)' },
+  { grade: 'hard', labelKey: 'flashcard.grade.hard', color: 'var(--warning)' },
+  { grade: 'good', labelKey: 'flashcard.grade.good', color: 'var(--primary)' },
+  { grade: 'easy', labelKey: 'flashcard.grade.easy', color: 'var(--success)' },
 ]
 
 /**
@@ -33,7 +35,12 @@ const GRADES: ReadonlyArray<{ grade: ReviewGrade; labelKey: MessageKey; classNam
  * grind cards.
  */
 export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => void }) {
-  const { t } = useI18n()
+  const { t, language } = useI18n()
+  const reducedMotion = useReducedMotion()
+  const stage = useRef<HTMLDivElement>(null)
+  const pending = useRef(false)
+  const [saving, setSaving] = useState(false)
+  const [failed, setFailed] = useState(false)
   const { entries, loading } = useEntries()
   const { settings } = useSettings()
   const [session, setSession] = useState<VocabularyEntry[] | null>(null)
@@ -42,7 +49,7 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
   /**
    * Grades already submitted in this session, keyed by position.
    *
-   * Keyed rather than stacked because a card can be skipped (→) without being
+   * Keyed rather than stacked because a card can be skipped without being
    * graded, so position and grade order do not line up.
    */
   const [records, setRecords] = useState<Record<number, ReviewRecord>>({})
@@ -63,27 +70,44 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
       setIndex(0)
       setFlipped(false)
       setRecords({})
+      setFailed(false)
     },
     [entries, settings.dailyReviewGoal, settings.reviewMode],
   )
 
   const grade = useCallback(
     async (value: ReviewGrade) => {
-      if (!current) return
-      const position = index
-      // Advance immediately: waiting on storage would make the deck feel laggy.
-      setIndex((prev) => prev + 1)
-      setFlipped(false)
-
-      const outcome = await submitReview(current.id, value, Date.now(), settings.reviewIntensity)
-      if (outcome) setRecords((prev) => ({ ...prev, [position]: outcome.record }))
+      if (!current || pending.current) return
+      pending.current = true
+      setSaving(true)
+      setFailed(false)
+      try {
+        // Hold navigation until the matching undo record is available.
+        const outcome = await submitReview(current.id, value, Date.now(), settings.reviewIntensity)
+        if (outcome) setRecords((prev) => ({ ...prev, [index]: outcome.record }))
+        if (!reducedMotion && stage.current?.animate) {
+          const exit = stage.current.animate([
+            { transform: 'translateX(0)', opacity: 1 },
+            { transform: 'translateX(-28px) rotate(-2deg)', opacity: 0 },
+          ], { duration: 150, easing: 'ease-in', fill: 'forwards' })
+          await exit.finished.catch(() => {})
+        }
+        setIndex((prev) => prev + 1)
+        setFlipped(false)
+      } catch {
+        setFailed(true)
+      } finally {
+        pending.current = false
+        setSaving(false)
+      }
     },
-    [current, index, settings.reviewIntensity],
+    [current, index, settings.reviewIntensity, reducedMotion],
   )
 
   /** Skip forward without grading — the card stays due. */
   const goNext = useCallback(() => {
     if (!session || index >= session.length) return
+    setFailed(false)
     setIndex((prev) => prev + 1)
     setFlipped(false)
   }, [session, index])
@@ -100,6 +124,7 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
     const target = index - 1
     const record = records[target]
 
+    setFailed(false)
     setIndex(target)
     setFlipped(false)
 
@@ -115,7 +140,9 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
 
   useEffect(() => {
     const onKey = (event: KeyboardEvent) => {
-      if (!session) return
+      if (!session || pending.current || event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey) return
+      if (event.target instanceof HTMLElement && event.target.closest('button, a, input, textarea') &&
+        (event.key === 'Enter' || event.key === ' ')) return
 
       if (event.key === 'ArrowLeft') {
         event.preventDefault()
@@ -155,7 +182,7 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
     return (
       <div className="card">
         <Empty
-          emoji="🃏"
+          icon={<StudyIcon name="cards" size={44} />}
           title={t('flashcard.empty.title')}
           hint={t('flashcard.empty.hint')}
           action={
@@ -199,7 +226,7 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
       <div className="flash-wrap">
         <div className="card">
           <Empty
-            emoji="🎉"
+            icon={<StudyIcon name="done" size={44} />}
             title={
               graded > 0 ? t('flashcard.done.title', { count: graded }) : t('flashcard.done.empty_title')
             }
@@ -221,10 +248,13 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
   }
 
   const card = current as VocabularyEntry
+  const flip = () => {
+    if (!pending.current) setFlipped((prev) => !prev)
+  }
   const progress = Math.round((index / session.length) * 100)
 
   return (
-    <div className="flash-wrap focus-mode">
+    <div className="flash-wrap" data-reduced={reducedMotion}>
       <div className="flash-progress">
         <span>
           {index + 1} / {session.length}
@@ -236,7 +266,7 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
         <button
           className="btn btn-ghost btn-sm"
           onClick={goPrevious}
-          disabled={index === 0}
+          disabled={saving || index === 0}
           title={t('flashcard.nav.previous_title')}
           aria-label={t('flashcard.nav.previous')}
         >
@@ -244,108 +274,118 @@ export function FlashcardPage({ onNavigate }: { onNavigate: (route: string) => v
         </button>
         <button
           className="btn btn-ghost btn-sm"
+          disabled={saving}
           onClick={goNext}
           title={t('flashcard.nav.next_title')}
           aria-label={t('flashcard.nav.next')}
         >
           <ArrowRightIcon size={14} />
         </button>
-        <button className="btn btn-ghost btn-sm" onClick={() => setSession(null)}>
+        <button className="btn btn-ghost btn-sm" disabled={saving} onClick={() => setSession(null)}>
           {t('flashcard.nav.end')}
         </button>
       </div>
 
-      <div className="card flash-card" onClick={() => setFlipped((prev) => !prev)}>
-        {!flipped ? (
-          <div className="flash-front">
-            <div className="flash-word">{card.word}</div>
-            {card.phonetic ? <div className="mono muted">{card.phonetic}</div> : null}
-            {card.cefr ? (
-              <span className="cefr" data-band={card.cefr[0]}>
-                CEFR {card.cefr}
-              </span>
-            ) : null}
-            <button
-              className="btn btn-ghost btn-sm"
-              onClick={(event) => {
-                event.stopPropagation()
-                speak(card.lemma || card.word)
-              }}
-            >
-              <SpeakerIcon size={15} />
-              {t('flashcard.card.speak')}
-            </button>
-            <div className="flash-hint">{t('flashcard.card.front_hint')}</div>
-          </div>
-        ) : (
-          <div className="flash-back">
-            <div>
-              <div className="detail-label">{t('flashcard.card.meaning')}</div>
-              <div style={{ fontSize: 16 }}>{card.meaning || t('flashcard.card.no_meaning')}</div>
+      <div className="flash-stage" key={index} ref={stage}>
+        <div className="flash-card-3d" data-flipped={flipped} onClick={flip}>
+          <div className="flash-face-front ff-xmas-ribbon-card" inert={flipped}>
+            <svg className="dogear" aria-hidden="true" viewBox="0 0 24 24">
+              <defs>
+                <linearGradient id="fold" x1="1" x2="0" y1="0" y2="1">
+                  <stop stopColor="var(--ff-mark-fold)" />
+                  <stop offset="1" stopColor="var(--xmas-gold-star, var(--ff-mark-flame))" />
+                </linearGradient>
+              </defs>
+              <path fill="url(#fold)" d="M0 0 24 24H6a6 6 0 0 1-6-6Z" />
+              <path fill="white" opacity=".34" d="M0 0 24 24H20L0 4Z" />
+            </svg>
+            <div className="row">
+              <LevelChip level={card.review.level} />
+              {card.cefr && <span className="cefr" data-band={card.cefr[0]}>CEFR {card.cefr}</span>}
             </div>
-            {card.aiExplanation ? (
-              <div>
-                <div className="detail-label">{t('flashcard.card.context_meaning')}</div>
-                <div className="context-block">{card.aiExplanation}</div>
+            <div className="flash-center">
+              <div className="flash-word">{card.word}</div>
+              <button className="btn btn-sm" aria-label={t('flashcard.card.speak')}
+                onClick={(event) => {
+                  event.stopPropagation()
+                  speak(card.lemma || card.word)
+                }}>
+                <SpeakerIcon size={15} />
+                {card.phonetic || t('flashcard.card.speak')}
+              </button>
+            </div>
+            {card.source.context && (
+              <div className="quote">{highlightInSentence(card.source.context, card.word)}</div>
+            )}
+            <button className="flash-hint">{t('flashcard.card.front_hint')}</button>
+          </div>
+          <div className="flash-face-back ff-xmas-ribbon-card" inert={!flipped}>
+            <div className="flash-answer" tabIndex={0}>
+              <div className="row">
+                <strong>{card.word}</strong>
+                <span>{card.meaning || t('flashcard.card.no_meaning')}</span>
               </div>
-            ) : null}
-            {card.englishDefinition ? (
-              <div>
-                <div className="detail-label">{t('flashcard.card.english')}</div>
-                <div className="muted">{card.englishDefinition}</div>
-              </div>
-            ) : null}
-            {card.examples.length ? (
-              <div>
-                <div className="detail-label">{t('flashcard.card.examples')}</div>
-                <ol className="example-list">
+              {card.aiExplanation && <div className="ff-context-note">{card.aiExplanation}</div>}
+              {card.englishDefinition && <div className="muted">{card.englishDefinition}</div>}
+              {card.source.context && (
+                <div className="quote">
+                  {highlightInSentence(card.source.context, card.word)}
+                  {card.sentenceTranslation && <div>{card.sentenceTranslation}</div>}
+                  <small>{safeHostname(card.source.url)}</small>
+                </div>
+              )}
+              {card.examples.length > 0 && (
+                <ol className="example-list" aria-label={t('flashcard.card.examples')}>
                   {card.examples.map((item) => (
                     <li key={item.sentence}>
-                      <div style={{ fontStyle: 'italic' }}>{item.sentence}</div>
+                      <em>{item.sentence}</em>
                       <div className="faint">{item.translation}</div>
                     </li>
                   ))}
                 </ol>
-              </div>
-            ) : null}
-            {card.source.context ? (
-              <div>
-                <div className="detail-label">{t('flashcard.card.source_context')}</div>
-                <div className="quote">{card.source.context}</div>
-                {card.sentenceTranslation ? (
-                  <div className="faint" style={{ marginTop: 4 }}>{card.sentenceTranslation}</div>
-                ) : null}
-                <div className="faint" style={{ marginTop: 4 }}>
-                  {safeHostname(card.source.url)}
-                </div>
-              </div>
-            ) : null}
+              )}
+            </div>
           </div>
-        )}
+        </div>
       </div>
-
-      {flipped ? (
-        <div className="grade-row">
-          {GRADES.map((option, position) => {
-            const preview = gradeCard(card.review, option.grade, Date.now(), settings.reviewIntensity)
-            return (
-              <button
-                key={option.grade}
-                className={option.className}
-                onClick={() => void grade(option.grade)}
-                title={t('flashcard.grade.shortcut', { key: position + 1 })}
-              >
-                {t(option.labelKey)}
-                <small>{formatDue(preview.dueAt)}</small>
-              </button>
-            )
-          })}
-        </div>
-      ) : (
-        <div className="faint" style={{ textAlign: 'center', marginTop: 16 }}>
-          {t('flashcard.card.flip_hint')}
-        </div>
-      )}
+      <div className="grade-row" inert={!flipped} aria-hidden={!flipped}>
+        {GRADES.map((option, position) => {
+          const preview = gradeCard(card.review, option.grade, 0, settings.reviewIntensity)
+          const days = preview.dueAt / DAY_MS
+          const interval = new Intl.NumberFormat(language, {
+            style: 'unit', unit: days >= 1 ? 'day' : days >= 1 / 24 ? 'hour' : 'minute',
+            maximumFractionDigits: 1,
+          }).format(days >= 1 ? days : days >= 1 / 24 ? days * 24 : days * 1440)
+          return (
+            <button
+              key={option.grade}
+              className="grade-btn"
+              data-grade={option.grade}
+              disabled={saving || !flipped}
+              onClick={() => void grade(option.grade)}
+              title={t('flashcard.grade.shortcut', { key: position + 1 })}
+            >
+              <i style={{ background: option.color }} />
+              <kbd>{position + 1}</kbd>
+              <strong>{t(option.labelKey)}</strong>
+              <small>{interval}</small>
+            </button>
+          )
+        })}
+      </div>
+      {failed && <p role="alert">{t('study.retry')}</p>}
     </div>
   )
+}
+
+function useReducedMotion() {
+  const query = useMemo(() => window.matchMedia?.('(prefers-reduced-motion: reduce)'), [])
+  const [reduced, setReduced] = useState(query?.matches ?? false)
+  useEffect(() => {
+    if (!query) return
+    const change = () => setReduced(query.matches)
+    query.addEventListener('change', change)
+    return () => query.removeEventListener('change', change)
+  }, [query])
+  return reduced
 }

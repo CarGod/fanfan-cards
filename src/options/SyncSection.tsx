@@ -1,3 +1,4 @@
+import { ExternalIcon } from '@/components/icons.tsx'
 import { repositoryLinks } from '@/shared/repositoryLinks.ts'
 import { useEffect, useState } from 'react'
 import { Field, Toggle } from '@/components/index.tsx'
@@ -148,7 +149,7 @@ export function SyncSection({ onToast }: { onToast: (message: string) => void })
       </Field>
       <div className="faint" style={{ marginTop: -8, marginBottom: 16, lineHeight: 1.7 }}>
         <a href={TOKEN_URL} target="_blank" rel="noreferrer">
-          {t('options.sync.token.generate')}
+          {t('options.sync.token.generate')} <ExternalIcon />
         </a>
         <br />
         {t('options.sync.expiry.note_lead')}
@@ -188,7 +189,7 @@ export function SyncSection({ onToast }: { onToast: (message: string) => void })
         </button>
         {repoLinks ? (
           <a className="btn btn-ghost" href={repoLinks.view} target="_blank" rel="noreferrer">
-            {t('repo.view')}
+            {t('repo.view')} <ExternalIcon />
           </a>
         ) : null}
       </div>

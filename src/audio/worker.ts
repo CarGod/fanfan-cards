@@ -9,7 +9,8 @@ env.allowLocalModels = false
 env.useBrowserCache = true
 env.backends.onnx.wasm!.numThreads = localASRThreads(self.crossOriginIsolated, typeof SharedArrayBuffer !== 'undefined', navigator.hardwareConcurrency)
 env.backends.onnx.wasm!.proxy = false
-env.backends.onnx.wasm!.wasmPaths = new URL('../wasm/', import.meta.url).href
+// build-manifest copies this directory after Vite emits the worker. Resolve it at runtime.
+env.backends.onnx.wasm!.wasmPaths = new URL(/* @vite-ignore */ '../wasm/', import.meta.url).href
 const createASR = pipeline as unknown as (task: 'automatic-speech-recognition', model: string, options: { device: LocalASRDevice; dtype: 'q8' | 'q4f16'; revision: string }) => Promise<AutomaticSpeechRecognitionPipeline>
 let model: AutomaticSpeechRecognitionPipeline | null = null
 let initialization: Promise<AutomaticSpeechRecognitionPipeline> | null = null

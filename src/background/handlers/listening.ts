@@ -46,7 +46,7 @@ export async function startListening(payload: MessageRequest<'audio/start'>, sen
   watchListeningSettings()
   const epoch = settingsEpoch
   const settings = await getSettings()
-  if (!settings.videoListeningEnabled) throw new Error('请先在设置 → 视频双语字幕中开启 AI 听译。')
+  if (!settings.videoListeningEnabled) throw new Error('请先在设置的「视频双语字幕」中开启 AI 听译。')
   if (!isHostEnabled(settings, new URL(sender.url ?? '').hostname)) throw new Error('本站已停用翻翻')
   const { provider } = await resolveForTranslation(settings, true)
   if (!provider.refineTranscript) throw new Error('请先在翻翻设置中配置 AI 服务，听译需要 AI 纠错与翻译。')

@@ -440,8 +440,8 @@ describe('底色', () => {
     highlighter.start([entry({})])
 
     expect(document.documentElement.getAttribute(BACKDROP_ATTRIBUTE)).toBe('dark')
-    expect(injectedCss()).toContain('rgba(255, 125, 20, 0.282)')
-    expect(injectedCss()).not.toContain('rgba(255, 70, 0, 0.277)')
+    expect(injectedCss()).toContain('rgba(242, 112, 58, 0.25)')
+    expect(injectedCss()).not.toContain('rgba(216, 78, 30, 0.19)')
   })
 
   it('浅色页面用浅底那套', () => {
@@ -449,7 +449,7 @@ describe('底色', () => {
     highlighter.start([entry({})])
 
     expect(document.documentElement.getAttribute(BACKDROP_ATTRIBUTE)).toBe('light')
-    expect(injectedCss()).toContain('rgba(255, 70, 0, 0.277)')
+    expect(injectedCss()).toContain('rgba(216, 78, 30, 0.19)')
   })
 
   it('切换主题只换色表，已有高亮 Range 继续保留', () => {
@@ -457,10 +457,13 @@ describe('底色', () => {
     highlighter.start([entry({})], { palette: 'warmField' })
     const ranges = paintedAt(0)
 
-    highlighter.setOptions({ palette: 'glacierBay' })
+    highlighter.setOptions({ palette: 'ultramarineNote' })
 
-    expect(injectedCss()).toContain('rgba(0, 85, 225, 0.219)')
-    expect(injectedCss()).not.toContain('rgba(255, 70, 0, 0.277)')
+    expect(injectedCss()).toContain('rgba(47, 86, 176, 0.18)')
+    expect(injectedCss()).not.toContain('rgba(216, 78, 30, 0.19)')
+    expect(paintedAt(0)).toEqual(ranges)
+    highlighter.setOptions({ style: 'underline' })
+    expect(injectedCss()).toContain('underline dotted')
     expect(paintedAt(0)).toEqual(ranges)
   })
 

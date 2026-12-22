@@ -47,10 +47,13 @@ const SAMPLE_EXPLANATION = {
 
 const listeners = new Set<(message: unknown) => void>()
 
+const params = new URLSearchParams(location.search)
+let translating = params.has('translated')
 const stub = {
+  commands: { getAll: async () => [{ name: 'translate-page', shortcut: '⌥A' }] },
   runtime: {
     id: 'preview',
-    getManifest: () => ({ version: '0.1.0-preview' }),
+    getManifest: () => ({ version: '3.0.0' }),
     getURL: (path: string) => `./${path}`,
     openOptionsPage: async () => {
       location.search = '?view=options'
@@ -100,7 +103,10 @@ const stub = {
     query: async () => [{ id: 1, url: 'https://github.com/postgres/postgres' }],
     create: async () => ({}),
     update: async () => ({}),
-    sendMessage: async () => {},
+    sendMessage: async (_tab: number, command: { type: string }) => {
+      if (command.type === 'content/toggle-page-translation') translating = !translating
+      return { translating, hasVideo: params.has('video'), hits: 2, translated: translating ? 12 : 0 }
+    },
   },
   windows: { update: async () => ({}) },
 }

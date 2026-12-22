@@ -96,7 +96,7 @@ describe('settings migrations', () => {
     })
     await valid.set(STORAGE_KEYS.settings, { fanfanPalette: 'glacierBay' })
     await initStorage()
-    expect((await getSettings()).fanfanPalette).toBe('glacierBay')
+    expect((await getSettings()).fanfanPalette).toBe('ultramarineNote')
 
     const invalid = createMemoryAdapter()
     setStorageAdapter(invalid)

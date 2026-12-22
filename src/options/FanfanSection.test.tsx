@@ -61,73 +61,73 @@ const expectSingleTabStop = (selectedName: string): void => {
 }
 
 describe('翻翻模式独立设置区', () => {
-  it('展示六套审美主题、亮暗预览与四档标签', () => {
+  it('展示六套常规主题、亮暗预览与四档标签', () => {
     const choices = paletteChoices()
     const group = container.querySelector('[role="radiogroup"]')
     expect(choices).toHaveLength(6)
     expect(group?.getAttribute('aria-label')).toBe('选择翻翻模式高亮主题')
     expect(choices.map((item) => item.querySelector('strong')?.textContent)).toEqual([
-      '暖日麦田',
-      '冰川蓝湾',
-      '紫藤夜曲',
-      '薄荷森林',
-      '樱粉云霞',
-      '雾灰书房',
+      '琥珀灯影',
+      '松烟青玉',
+      '群青书签',
+      '赤陶批注',
+      '苔原微风',
+      '雾墨书斋',
     ])
     expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="light"]')).toHaveLength(6)
     expect(container.querySelectorAll('.fanfan-preview-row[data-backdrop="dark"]')).toHaveLength(6)
     expect(container.querySelector('.fanfan-level-legend')?.textContent).toContain('陌生')
     expect(container.querySelector('.fanfan-level-legend')?.textContent).toContain('已掌握')
-    expectSingleTabStop('暖日麦田')
+    expectSingleTabStop('琥珀灯影')
     expect(choices.slice(1).every((choice) => choice.tabIndex === -1)).toBe(true)
   })
 
   it('双列布局按视觉顺序响应方向键，循环切换并让焦点跟随', async () => {
-    const warm = buttonContaining('暖日麦田')
+    const warm = buttonContaining('琥珀灯影')
     warm.focus()
 
     await press(warm, 'ArrowRight')
-    expectSingleTabStop('冰川蓝湾')
-    expect(document.activeElement).toBe(buttonContaining('冰川蓝湾'))
+    expectSingleTabStop('松烟青玉')
+    expect(document.activeElement).toBe(buttonContaining('松烟青玉'))
 
-    await press(buttonContaining('冰川蓝湾'), 'ArrowDown')
-    expectSingleTabStop('薄荷森林')
-    expect(document.activeElement).toBe(buttonContaining('薄荷森林'))
+    await press(buttonContaining('松烟青玉'), 'ArrowDown')
+    expectSingleTabStop('赤陶批注')
+    expect(document.activeElement).toBe(buttonContaining('赤陶批注'))
 
-    await press(buttonContaining('薄荷森林'), 'ArrowLeft')
-    expectSingleTabStop('紫藤夜曲')
-    expect(document.activeElement).toBe(buttonContaining('紫藤夜曲'))
+    await press(buttonContaining('赤陶批注'), 'ArrowLeft')
+    expectSingleTabStop('群青书签')
+    expect(document.activeElement).toBe(buttonContaining('群青书签'))
 
-    await press(buttonContaining('紫藤夜曲'), 'ArrowUp')
-    expectSingleTabStop('暖日麦田')
-    expect(document.activeElement).toBe(buttonContaining('暖日麦田'))
+    await press(buttonContaining('群青书签'), 'ArrowUp')
+    expectSingleTabStop('琥珀灯影')
+    expect(document.activeElement).toBe(buttonContaining('琥珀灯影'))
 
-    await press(buttonContaining('暖日麦田'), 'ArrowLeft')
-    expectSingleTabStop('雾灰书房')
-    expect(document.activeElement).toBe(buttonContaining('雾灰书房'))
+    await press(buttonContaining('琥珀灯影'), 'ArrowLeft')
+    expectSingleTabStop('雾墨书斋')
+    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
   })
 
   it('Home、End、空格和回车都保持 radio 选择语义', async () => {
-    const warm = buttonContaining('暖日麦田')
+    const warm = buttonContaining('琥珀灯影')
     warm.focus()
 
     await press(warm, 'End')
-    expectSingleTabStop('雾灰书房')
-    expect(document.activeElement).toBe(buttonContaining('雾灰书房'))
+    expectSingleTabStop('雾墨书斋')
+    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
 
-    await press(buttonContaining('雾灰书房'), 'Home')
-    expectSingleTabStop('暖日麦田')
-    expect(document.activeElement).toBe(buttonContaining('暖日麦田'))
+    await press(buttonContaining('雾墨书斋'), 'Home')
+    expectSingleTabStop('琥珀灯影')
+    expect(document.activeElement).toBe(buttonContaining('琥珀灯影'))
 
-    const cherry = buttonContaining('樱粉云霞')
-    cherry.focus()
-    await press(cherry, ' ')
-    expectSingleTabStop('樱粉云霞')
+    const tundra = buttonContaining('苔原微风')
+    tundra.focus()
+    await press(tundra, ' ')
+    expectSingleTabStop('苔原微风')
 
-    const mist = buttonContaining('雾灰书房')
+    const mist = buttonContaining('雾墨书斋')
     mist.focus()
     await press(mist, 'Enter')
-    expectSingleTabStop('雾灰书房')
+    expectSingleTabStop('雾墨书斋')
   })
 
   it('窄屏单列布局中上下键移动到相邻主题并循环', async () => {
@@ -145,24 +145,24 @@ describe('翻翻模式独立设置区', () => {
       })),
     )
 
-    const warm = buttonContaining('暖日麦田')
+    const warm = buttonContaining('琥珀灯影')
     warm.focus()
     await press(warm, 'ArrowDown')
-    expectSingleTabStop('冰川蓝湾')
-    expect(document.activeElement).toBe(buttonContaining('冰川蓝湾'))
+    expectSingleTabStop('松烟青玉')
+    expect(document.activeElement).toBe(buttonContaining('松烟青玉'))
 
-    await press(buttonContaining('冰川蓝湾'), 'ArrowUp')
-    expectSingleTabStop('暖日麦田')
+    await press(buttonContaining('松烟青玉'), 'ArrowUp')
+    expectSingleTabStop('琥珀灯影')
 
-    await press(buttonContaining('暖日麦田'), 'ArrowUp')
-    expectSingleTabStop('雾灰书房')
-    expect(document.activeElement).toBe(buttonContaining('雾灰书房'))
+    await press(buttonContaining('琥珀灯影'), 'ArrowUp')
+    expectSingleTabStop('雾墨书斋')
+    expect(document.activeElement).toBe(buttonContaining('雾墨书斋'))
   })
 
   it('选择主题、总开关和已掌握开关会立即更新设置状态', async () => {
-    await act(async () => buttonContaining('薄荷森林').click())
-    expect(buttonContaining('薄荷森林').getAttribute('aria-checked')).toBe('true')
-    expect(buttonContaining('暖日麦田').getAttribute('aria-checked')).toBe('false')
+    await act(async () => buttonContaining('赤陶批注').click())
+    expect(buttonContaining('赤陶批注').getAttribute('aria-checked')).toBe('true')
+    expect(buttonContaining('琥珀灯影').getAttribute('aria-checked')).toBe('false')
 
     const mode = container.querySelector<HTMLButtonElement>('[aria-label="翻翻模式开关"]')!
     await act(async () => mode.click())
@@ -175,11 +175,11 @@ describe('翻翻模式独立设置区', () => {
 
   it('英文界面使用审美名称，不出现技术型命名', () => {
     act(() => setLanguage('en'))
-    expect(container.textContent).toContain('Sunlit Wheatfield')
-    expect(container.textContent).toContain('Glacier Bay')
-    expect(container.textContent).toContain('Wisteria Nocturne')
-    expect(container.textContent).toContain('Mint Forest')
-    expect(container.textContent).toContain('Cherry Blush')
+    expect(container.textContent).toContain('Amber Lamplight')
+    expect(container.textContent).toContain('Pine Jade')
+    expect(container.textContent).toContain('Ultramarine Bookmark')
+    expect(container.textContent).toContain('Terracotta Ink')
+    expect(container.textContent).toContain('Tundra Breeze')
     expect(container.textContent).toContain('Misty Study')
     expect(container.textContent?.toLowerCase()).not.toContain('color-blind')
   })

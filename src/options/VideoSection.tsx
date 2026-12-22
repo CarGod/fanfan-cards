@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Field, SegmentedControl, Toggle } from '@/components/index.tsx'
+import { Field, SegmentedControl, Select, Toggle } from '@/components/index.tsx'
 import { useI18n } from '@/i18n/react.ts'
 import { STORAGE_KEYS } from '@/shared/constants.ts'
 import { sourceLanguage, SOURCE_LANGUAGES, TARGET_LANGUAGES } from '@/shared/language.ts'
@@ -95,22 +95,20 @@ export function VideoSection({
         </div>
 
         <Field label={t('video.control.source_language')}>
-          <select className="input" value={settings.videoSubtitleSourceLanguage}
-            aria-label={t('video.control.source_language')}
-            onChange={(event) => void update({ videoSubtitleSourceLanguage: event.target.value })}>
-            {SOURCE_LANGUAGES.map((item) => (
-              <option key={item.code} value={item.code}>{t(item.labelKey)}</option>
-            ))}
-          </select>
+          <Select
+            label={t('video.control.source_language')}
+            value={settings.videoSubtitleSourceLanguage}
+            options={SOURCE_LANGUAGES.map((item) => ({ value: item.code, label: t(item.labelKey) }))}
+            onChange={(value) => void update({ videoSubtitleSourceLanguage: value })}
+          />
         </Field>
         <Field label={t('video.control.target_language')}>
-          <select className="input" value={settings.videoSubtitleTargetLanguage}
-            aria-label={t('video.control.target_language')}
-            onChange={(event) => void update({ videoSubtitleTargetLanguage: event.target.value })}>
-            {TARGET_LANGUAGES.map((item) => (
-              <option key={item.code} value={item.code}>{t(item.labelKey)}</option>
-            ))}
-          </select>
+          <Select
+            label={t('video.control.target_language')}
+            value={settings.videoSubtitleTargetLanguage}
+            options={TARGET_LANGUAGES.map((item) => ({ value: item.code, label: t(item.labelKey) }))}
+            onChange={(value) => void update({ videoSubtitleTargetLanguage: value })}
+          />
         </Field>
 
         <Field label={t('options.video.mode')}>

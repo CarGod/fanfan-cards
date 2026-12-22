@@ -1,4 +1,7 @@
-import { BrandMark } from '@/components/icons.tsx'
+import './study.css'
+import { useLayoutEffect, useState } from 'react'
+import { StudyIcon } from './StudyIcon.tsx'
+import { BrandMark, SettingsIcon } from '@/components/icons.tsx'
 import { useHashRoute } from '@/components/hooks.ts'
 import { Dashboard } from '@/dashboard/Dashboard.tsx'
 import { VocabularyPage } from '@/vocabulary/VocabularyPage.tsx'
@@ -48,8 +51,9 @@ export function App() {
           ))}
         </nav>
         <div className="spacer" />
+        {route.startsWith('#/flashcard') && <RoomToggle />}
         <button className="btn btn-ghost btn-sm" onClick={() => void chrome.runtime.openOptionsPage()}>
-          {t('common.settings')}
+          <SettingsIcon /> {t('common.settings')}
         </button>
       </header>
 
@@ -61,5 +65,39 @@ export function App() {
         ) : null}
       </main>
     </div>
+  )
+}
+
+function RoomToggle() {
+  const { t } = useI18n()
+  const [dark, setDark] = useState<boolean | null>(null)
+  const [systemDark, setSystemDark] = useState(() => document.documentElement.dataset.theme === 'dark')
+
+  useLayoutEffect(() => {
+    const query = window.matchMedia?.('(prefers-color-scheme: dark)')
+    if (!query || document.documentElement.dataset.theme) return
+    const sync = () => setSystemDark(query.matches)
+    sync()
+    query.addEventListener('change', sync)
+    return () => query.removeEventListener('change', sync)
+  }, [])
+
+  useLayoutEffect(() => {
+    if (dark === null) return
+    const root = document.documentElement
+    const previous = root.dataset.theme
+    root.dataset.theme = dark ? 'dark' : 'light'
+    return () => {
+      if (previous) root.dataset.theme = previous
+      else delete root.dataset.theme
+    }
+  }, [dark])
+
+  const active = dark ?? systemDark
+  return (
+    <button className="btn btn-ghost btn-sm" onClick={() => setDark(!active)}>
+      <StudyIcon name={active ? 'sun' : 'moon'} />
+      {t(active ? 'study.light' : 'study.dark')}
+    </button>
   )
 }

@@ -1,10 +1,11 @@
 import { useMemo } from 'react'
 import { cefrHint, partOfSpeechLabel, type VocabularyEntry } from '@/types/vocabulary.ts'
-import { speak } from '@/services/speech.ts'
-import { BookmarkIcon, CloseIcon, SpeakerIcon } from '@/components/icons.tsx'
+import { safeHostname } from '@/shared/utils.ts'
+import { highlightInSentence } from '@/app/Excerpt.tsx'
+import { BookmarkIcon, CloseIcon } from '@/components/icons.tsx'
 import { useI18n } from '@/i18n/react.ts'
 import { SenseList } from '@/components/index.tsx'
-import { SpeakButton, highlightInSentence } from './WordCard.tsx'
+import { SpeakButton, ContextNote } from './WordCard.tsx'
 
 /**
  * 翻翻模式点开的那张卡。
@@ -14,15 +15,7 @@ import { SpeakButton, highlightInSentence } from './WordCard.tsx'
  * 读者点一下就看见，这正是这个模式存在的理由——他已经查过这个词了，
  * 现在只是想再看一眼。
  *
- * 放四项：基础释义、当初那句例句与它的翻译、近义词、AI 生成的例句。
- *
- * 语境解释**不放**——那一条说的是「这个词在那一句里是什么意思」，
- * 拿到另一篇文章里会误导人：读者看到的是它在**别处**的意思，
- * 却以为说的是眼前这一句。
- *
- * 但那句原文本身要放，而且叫「例句」不叫「原文」：它确实是一个例句，
- * 还是最好的那一种——读者自己读到过的真句子，不是模型编的。
- *
+ * 收藏时的语境义标出来源，防止误读为当前页面的解释。
  * 复用划词卡的 class，所以两张卡长得一模一样——包括右上角那一排：
  * 书签（在库里是实心、点一下移出；移出之后变空心、点一下收回来）、朗读、关闭。
  * 它们本来就是同一个东西的两种来路，长得不一样才需要解释。
@@ -69,7 +62,7 @@ export function SavedWordCard({
   )
 
   return (
-    <div className="card" role="dialog" aria-label={t('card.aria.dialog', { word: entry.word })}>
+    <div className="card ff-xmas-ribbon-card" role="dialog" aria-label={t('card.aria.dialog', { word: entry.word })}>
       <header className="card-head">
         <div className="headline">
           <div className="word-row">
@@ -85,7 +78,12 @@ export function SavedWordCard({
             ) : null}
           </div>
           <div className="meta-row">
-            {entry.phonetic ? <span className="phonetic">{entry.phonetic}</span> : null}
+            <SpeakButton
+              text={entry.lemma || entry.word}
+              title={t('card.action.speak_word')}
+              phonetic={entry.phonetic}
+              autoSpeak={false}
+            />
             {/* 词性也走界面语言：头上写 verb、正文写「动词」，是同一个字段的两种说法。 */}
             {entry.partOfSpeech ? (
               <span className="pos">{partOfSpeechLabel(entry.partOfSpeech)}</span>
@@ -99,6 +97,7 @@ export function SavedWordCard({
         */}
         <button
           className="icon-btn"
+          data-level={entry.review?.level}
           data-saved={inLibrary}
           title={inLibrary ? t('card.action.unsave_title') : t('card.action.save_title')}
           aria-label={inLibrary ? t('card.action.unsave_title') : t('card.action.save_title')}
@@ -106,14 +105,6 @@ export function SavedWordCard({
           onClick={inLibrary ? onRemove : onSave}
         >
           <BookmarkIcon size={16} filled={inLibrary} />
-        </button>
-        <button
-          className="icon-btn"
-          title={t('card.action.speak')}
-          aria-label={t('card.action.speak_word')}
-          onClick={() => speak(entry.lemma || entry.word)}
-        >
-          <SpeakerIcon size={17} />
         </button>
         <button
           className="icon-btn"
@@ -126,6 +117,7 @@ export function SavedWordCard({
       </header>
 
       <div className="card-body">
+        {entry.aiExplanation && <ContextNote text={entry.aiExplanation} saved />}
         {/*
           有 senses 就显示，哪怕 meaning 是空的。
           原来这里只看 meaning——生产里它是从 senses 推导出来的所以碰巧非空，
@@ -134,7 +126,6 @@ export function SavedWordCard({
         */}
         {entry.meaning || entry.senses?.length ? (
           <section className="section">
-            <div className="label">{t('card.section.meaning')}</div>
             <SenseList senses={entry.senses ?? []} meaning={entry.meaning} />
           </section>
         ) : null}
@@ -145,18 +136,15 @@ export function SavedWordCard({
           **自己读到过**的，比模型编的例句更容易把记忆勾回来。所以排在生成例句前面。
         */}
         {sentence ? (
-          <section className="section">
-            <div className="label">
-              {t('fanfan.card.section.source')}
-              <SpeakButton text={sentence} title={t('card.action.speak_sentence')} />
-            </div>
+          <section className="section excerpt" aria-label={t('fanfan.card.section.source')}>
+            <SpeakButton text={sentence} title={t('card.action.speak_sentence')} />
             <div className="source-quote">{highlighted}</div>
             {entry.sentenceTranslation ? (
               <div className="sentence-translation">{entry.sentenceTranslation}</div>
             ) : null}
-            {entry.source.title ? (
+            {entry.source.url || entry.source.title ? (
               <div className="muted source-from">
-                {t('fanfan.card.source_from', { title: entry.source.title })}
+                {[safeHostname(entry.source.url), entry.source.title].filter(Boolean).join(' · ')}
               </div>
             ) : null}
           </section>
@@ -164,7 +152,6 @@ export function SavedWordCard({
 
         {entry.synonyms.length > 0 ? (
           <section className="section">
-            <div className="label">{t('card.section.synonyms')}</div>
             <ul className="syn-list">
               {entry.synonyms.map((synonym) => (
                 <li key={synonym.word}>
@@ -178,12 +165,12 @@ export function SavedWordCard({
 
         {entry.examples.length > 0 ? (
           <section className="section">
-            <div className="label">{t('card.section.examples')}</div>
             <ol className="example-list">
               {entry.examples.map((item) => (
                 <li key={item.sentence}>
                   <div className="example-row">
                     <span className="example">{item.sentence}</span>
+                    <SpeakButton text={item.sentence} title={t('card.action.speak_example')} />
                   </div>
                   {item.translation ? <div className="example-zh">{item.translation}</div> : null}
                 </li>
@@ -205,7 +192,6 @@ export function SavedWordCard({
 
         {enriching ? (
           <section className="section">
-            <div className="label">{t('card.section.extras')}</div>
             <div className="thinking">
               <span className="dot" />
               {t('fanfan.card.enriching')}
@@ -221,6 +207,8 @@ export function SavedWordCard({
           什么都不显示会让读者以为功能坏了。
         */}
         {!enriching &&
+        !entry.aiExplanation &&
+        !entry.senses?.length &&
         !entry.meaning &&
         !sentence &&
         entry.synonyms.length === 0 &&

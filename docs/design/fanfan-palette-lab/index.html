@@ -43,7 +43,7 @@
 
       <div class="stage">
         <div class="stage-head">
-          <div><h2 id="palette-title">暖日麦田</h2><p id="palette-summary"></p></div>
+          <div><h2 id="palette-title">琥珀灯影</h2><p id="palette-summary"></p></div>
           <span class="badge" id="theme-badge">橙金综合色调</span>
         </div>
         <div class="browser">
@@ -69,12 +69,12 @@
         <article class="review-card"><b>02 · 可访问性</b><h3>颜色不能是唯一信息</h3><p>设置中必须同时展示“陌生 / 学习中 / 熟悉 / 已掌握”名称，并用强度顺序作第二线索。Windows 强制颜色模式应交给系统 Highlight/HighlightText。</p></article>
         <article class="review-card"><b>03 · 明暗适配</b><h3>暗色不是把亮色原样搬过去</h3><p>每套主题分别求解亮暗值，在白、米白、浅灰和三种常见近黑底上验收。所有格子都保留至少 7:1 的典型正文对比。</p></article>
         <article class="review-card"><b>04 · 档位数量</b><h3>保留四档，但允许第四档退出</h3><p>四档与“陌生 / 学习中 / 熟悉 / 掌握”的复习模型一一对应，不需要额外映射。三档会挤掉中间反馈，五档则超过用户稳定辨认的粒度。第四档默认可见以保持升级连续性，但应可隐藏。</p></article>
-        <article class="review-card"><b>05 · 验收门槛</b><h3>用定量底线守住层级与差异</h3><p>每格对底至少显示为 1.25:1，原正文对比保留至少 60%，且 L0 &gt; L1 &gt; L2 &gt; L3。任意两主题的 L0–L2 平均 ΔEOK 至少 .03，并至少两档达到 .025。</p></article>
+        <article class="review-card"><b>05 · 验收门槛</b><h3>用定量底线守住层级与差异</h3><p>新词对底约 1.25:1 以上，原正文对比保留至少 60%。各档不透明度逐级降低，末档最淡。相邻档位 ΔEOK 大于 .01。</p></article>
         <article class="review-card"><b>06 · 使用边界</b><h3>指标是安全网，不是任意网页保证</h3><p>当网页使用图片、渐变、透明层或极端底色时，实际合成结果仍会变化。因此不声称在任意网页都符合 WCAG，插件仍应测量实际背景。</p></article>
         <article class="review-card recommend">
-          <div><b>生产默认</b><h3>使用「暖日麦田」</h3><p>橙金到麦褐的坡道最符合“需要注意 → 可以放下”的直觉；它是六套方案的默认，但不承担品牌色任务。</p></div>
+          <div><b>生产默认</b><h3>使用「琥珀灯影」</h3><p>橙金到麦褐的坡道最符合“从需要注意到可以放下”的直觉；它是六套方案的默认，但不承担品牌色任务。</p></div>
           <div><b>插件设置建议</b><p>提供 6 个整套主题，不开放 8 个独立拾色器。自由调色会轻易破坏亮暗适配与层级顺序；极端底色、图片和渐变不可控，不声称在任意网页都符合 WCAG。</p><div class="token-box">type FanfanPalette = {
-  id: 'warmField' | 'glacierBay' | 'wisteriaNocturne'
+  id: 'warmField' | 'ultramarineNote' | 'tundraBreeze'
     | 'mintForest' | 'cherryCloud' | 'mistStudy'
   light: readonly [string, string, string, string]
   dark: readonly [string, string, string, string]

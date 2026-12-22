@@ -1,6 +1,7 @@
-import { useState } from 'react'
+import { highlightInSentence } from '@/app/Excerpt.tsx'
+import { useLayoutEffect, useRef, useState } from 'react'
 import { LevelChip } from '@/components/index.tsx'
-import { SpeakerIcon, TrashIcon } from '@/components/icons.tsx'
+import { CloseIcon, SpeakerIcon, TrashIcon } from '@/components/icons.tsx'
 import { speak } from '@/services/speech.ts'
 import { setFamiliarity, updateEntry } from '@/storage/repositories/vocabularyRepo.ts'
 import { useI18n } from '@/i18n/react.ts'
@@ -30,6 +31,24 @@ export function WordDetail({
   const [notes, setNotes] = useState(entry.notes)
   const [savingNotes, setSavingNotes] = useState(false)
 
+  const dialog = useRef<HTMLDialogElement>(null)
+  useLayoutEffect(() => {
+    const panel = dialog.current!
+    const { body, documentElement: html } = document
+    const before = body.getBoundingClientRect().width
+    const previous = html.style.overflow
+    const compensation = html.style.getPropertyValue('--scrollbar-comp')
+    html.style.overflow = 'hidden'
+    const delta = Math.max(0, body.getBoundingClientRect().width - before)
+    html.style.setProperty('--scrollbar-comp', `${delta}px`)
+    panel.showModal()
+    return () => {
+      panel.close()
+      html.style.overflow = previous
+      html.style.setProperty('--scrollbar-comp', compensation)
+    }
+  }, [])
+
   const saveNotes = async () => {
     setSavingNotes(true)
     await updateEntry(entry.id, { notes })
@@ -37,13 +56,10 @@ export function WordDetail({
   }
 
   return (
-    <div className="detail-panel" onClick={onClose} role="presentation">
-      <div
-        className="detail-body"
-        onClick={(event) => event.stopPropagation()}
-        role="dialog"
-        aria-label={t('vocabulary.detail.aria', { word: entry.word })}
-      >
+    <dialog ref={dialog} className="detail-panel" onCancel={onClose}
+      onClick={(event) => { if (event.target === event.currentTarget) onClose() }}
+      aria-label={t('vocabulary.detail.aria', { word: entry.word })}>
+      <div className="detail-body">
         <div className="row-between">
           <div>
             <div className="row" style={{ gap: 10 }}>
@@ -67,24 +83,31 @@ export function WordDetail({
               <LevelChip level={entry.review.level} />
             </div>
           </div>
-          <button className="btn btn-ghost btn-sm" onClick={onClose}>
-            {t('vocabulary.detail.close')}
+          <button className="btn btn-ghost btn-sm" onClick={onClose} autoFocus
+            aria-label={t('vocabulary.detail.close')}>
+            <CloseIcon />
           </button>
         </div>
 
-        {entry.meaning ? (
-          <section className="detail-section">
-            <div className="detail-label">{t('vocabulary.detail.meaning')}</div>
-            <div>{entry.meaning}</div>
-          </section>
-        ) : null}
+        {entry.aiExplanation && (
+          <section className="detail-section ff-context-note">{entry.aiExplanation}</section>
+        )}
 
-        {entry.aiExplanation ? (
-          <section className="detail-section">
-            <div className="detail-label">{t('vocabulary.detail.in_context')}</div>
-            <div className="context-block">{entry.aiExplanation}</div>
-          </section>
-        ) : null}
+        {entry.meaning && <section className="detail-section">{entry.meaning}</section>}
+
+        <section className="detail-section quote">
+          <div>{entry.source.context ? highlightInSentence(entry.source.context, entry.word) : t('vocabulary.detail.no_context')}</div>
+          {entry.sentenceTranslation && <div>{entry.sentenceTranslation}</div>}
+          {entry.source.url && (
+            <div className="faint" style={{ marginTop: 6 }}>
+              <a href={entry.source.url} target="_blank" rel="noreferrer">
+                {entry.source.title || safeHostname(entry.source.url)}
+              </a>
+              {' · '}
+              {formatRelative(entry.createdAt)}
+            </div>
+          )}
+        </section>
 
         {entry.englishDefinition ? (
           <section className="detail-section">
@@ -129,23 +152,6 @@ export function WordDetail({
             </ul>
           </section>
         ) : null}
-
-        <section className="detail-section">
-          <div className="detail-label">{t('vocabulary.detail.source')}</div>
-          <div className="quote">{entry.source.context || t('vocabulary.detail.no_context')}</div>
-          {entry.sentenceTranslation ? (
-            <div className="faint" style={{ marginTop: 6 }}>{entry.sentenceTranslation}</div>
-          ) : null}
-          {entry.source.url ? (
-            <div className="faint" style={{ marginTop: 6 }}>
-              <a href={entry.source.url} target="_blank" rel="noreferrer">
-                {entry.source.title || safeHostname(entry.source.url)}
-              </a>
-              {' · '}
-              {formatRelative(entry.createdAt)}
-            </div>
-          ) : null}
-        </section>
 
         <section className="detail-section">
           <div className="detail-label">{t('vocabulary.detail.familiarity')}</div>
@@ -198,6 +204,6 @@ export function WordDetail({
           </div>
         </section>
       </div>
-    </div>
+    </dialog>
   )
 }

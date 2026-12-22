@@ -3,10 +3,11 @@ import { isContaminatedTranslation } from '@/shared/translationGuard.ts'
 import { textFromNodes, visitPageText, type TranslationUnit, type WalkOptions } from './walker.ts'
 import type { FillResult } from './slot.ts'
 
-export const ORIGINAL_TEXT_ATTR = 'data-ara-original'
+import { ORIGINAL_TEXT_ATTR, OriginalTooltip } from './originalTooltip.ts'
+export { ORIGINAL_TEXT_ATTR }
 
 export interface InPlaceCollectOptions extends WalkOptions {
-  /** Keep original text in `title` (if absent) and `data-ara-original` for compact bilingual mode. */
+  /** Keep original text in `data-ara-original` for compact bilingual mode. */
   preserveOriginalTooltip?: boolean
 }
 
@@ -19,7 +20,6 @@ export interface TextUnit extends TranslationUnit {
 
 interface TooltipSnapshot {
   units: Map<Text, string>
-  hadTitle: boolean
   prevTitle: string | null
   prevOriginal: string | null
 }
@@ -27,6 +27,7 @@ interface TooltipSnapshot {
 /** A run owns only the character data it last wrote. Framework updates take precedence. */
 export class InPlaceText {
   private units = new Map<Text, TextUnit>()
+  private tooltip: OriginalTooltip | null = null
   private tooltips = new Map<Element, TooltipSnapshot>()
 
   collect(options: InPlaceCollectOptions): TextUnit[] {
@@ -98,16 +99,16 @@ export class InPlaceText {
     if (!snapshot) {
       snapshot = {
         units: new Map(),
-        hadTitle: unit.element.hasAttribute('title'),
         prevTitle: unit.element.getAttribute('title'),
         prevOriginal: unit.element.getAttribute(ORIGINAL_TEXT_ATTR),
       }
       this.tooltips.set(unit.element, snapshot)
+      unit.element.removeAttribute('title')
+      this.tooltip ??= new OriginalTooltip((element) => this.tooltips.has(element))
     }
     snapshot.units.set(unit.node, unit.text)
     const combined = [...snapshot.units.values()].join(' ')
     unit.element.setAttribute(ORIGINAL_TEXT_ATTR, combined)
-    if (!snapshot.hadTitle) unit.element.setAttribute('title', combined)
   }
 
   private detachTooltip(unit: TextUnit): void {
@@ -116,14 +117,19 @@ export class InPlaceText {
     if (snapshot.units.size > 0) {
       const combined = [...snapshot.units.values()].join(' ')
       unit.element.setAttribute(ORIGINAL_TEXT_ATTR, combined)
-      if (!snapshot.hadTitle) unit.element.setAttribute('title', combined)
       return
     }
-    if (snapshot.hadTitle) unit.element.setAttribute('title', snapshot.prevTitle ?? '')
-    else unit.element.removeAttribute('title')
+    if (snapshot.prevTitle !== null && !unit.element.hasAttribute('title')) {
+      unit.element.setAttribute('title', snapshot.prevTitle)
+    }
+    this.tooltip?.release(unit.element)
     if (snapshot.prevOriginal !== null) unit.element.setAttribute(ORIGINAL_TEXT_ATTR, snapshot.prevOriginal)
     else unit.element.removeAttribute(ORIGINAL_TEXT_ATTR)
     this.tooltips.delete(unit.element)
+    if (!this.tooltips.size) {
+      this.tooltip?.destroy()
+      this.tooltip = null
+    }
   }
 
   private release(unit: TextUnit): void {

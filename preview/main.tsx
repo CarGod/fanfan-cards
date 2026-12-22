@@ -28,6 +28,10 @@ import { Options } from '@/options/Options.tsx'
 import { FeedShowcase } from './FeedShowcase.tsx'
 import { YouTubeShowcase } from './YouTubeShowcase.tsx'
 import { STORAGE_KEYS } from '@/shared/constants.ts'
+import { DEFAULT_SETTINGS } from '@/types/settings.ts'
+import { editionPatch } from '@/shared/theme.ts'
+import { initI18n } from '@/i18n/bootstrap.ts'
+import { updateConfigState } from '@/configuration/state.ts'
 import { storage } from '@/storage/area.ts'
 import { DAY_MS, dateKey } from '@/shared/utils.ts'
 import type { VocabularyEntry } from '@/types/vocabulary.ts'
@@ -257,6 +261,15 @@ PATTERN.forEach((saved, index) => {
 
 async function seed(): Promise<void> {
   const store = storage()
+  const params = new URLSearchParams(location.search)
+  await updateConfigState({ setupComplete: true })
+  await store.set(STORAGE_KEYS.settings, {
+    ...DEFAULT_SETTINGS,
+    uiLanguage: STORE_EN ? 'en' : 'zh-CN',
+    fanfanMode: true,
+    ...(params.get('edition') === 'christmas' ? editionPatch(DEFAULT_SETTINGS, 'christmas') : {}),
+  })
+  await initI18n(true)
   await store.set(
     STORAGE_KEYS.words,
     Object.fromEntries(WORDS.map((item) => [item.id, item])),
@@ -619,6 +632,9 @@ function ShadowMount({ children }: { children: React.ReactNode }) {
         host.style.setProperty('height', 'auto', 'important')
         host.style.setProperty('display', 'block', 'important')
 
+        const { theme, edition } = document.documentElement.dataset
+        if (theme) host.dataset.theme = theme
+        if (edition) host.dataset.edition = edition
         const shadow = host.attachShadow({ mode: 'open' })
         const style = document.createElement('style')
         style.textContent = contentStyles + (new URLSearchParams(location.search).has('store') ? '\n:host { --ara-card-max: 600px; }' : '')
@@ -633,31 +649,18 @@ function ShadowMount({ children }: { children: React.ReactNode }) {
   )
 }
 
-/**
- * The dark palette lives in a `prefers-color-scheme` block, so on a dark
- * machine the light half is never seen. Re-declaring the light tokens in a
- * later stylesheet wins on order and lets us inspect both.
- */
 function applyForcedTheme(): void {
-  const params = new URLSearchParams(location.search)
-  if (params.get('theme') !== 'light') return
-  const style = document.createElement('style')
-  style.textContent = `:root {
-    --bg:#f7f7f9; --surface:#ffffff; --surface-soft:#efeff3; --border:#e2e2e9;
-    --border-strong:#c9c9d4; --text:#14161a; --text-soft:#565b66; --text-faint:#878d99;
-    --primary:#ff6a3d; --primary-strong:#e85426; --primary-soft:#fff1eb;
-    --primary-line:#e85426; --primary-ink:#c6431a; --primary-text:#ffffff;
-    --accent:#5b45b0; --accent-soft:#f1eefb;
-    --success:#0c7d6f; --success-soft:#edf8f5; --warning:#9a5b00;
-    --danger:#ce2c31; --danger-soft:#fdecec;
-    --level-0:#ce2c31; --level-1:#9a5b00; --level-2:#3b5bc0; --level-3:#0c7d6f;
-    color-scheme: light;
-  }`
-  document.head.appendChild(style)
+  const theme = new URLSearchParams(location.search).get('theme')
+  if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme
 }
 
 function Harness() {
   const params = new URLSearchParams(location.search)
+  if (params.has('standalone')) {
+    if (params.get('view') === 'popup') return <Popup />
+    if (params.get('view') === 'options') return <Options />
+    if (params.get('view') === 'app') return <App />
+  }
   const store = params.get('store')
   if (store === 'reader') return <StoreFrame scene="reader"><StoreReaderShowcase /></StoreFrame>
   if (store === 'app') {
@@ -739,7 +742,7 @@ function Harness() {
       <div style={{ padding: view === 'app' || view === 'options' ? 0 : 24 }}>
         {view === 'card' ? <CardShowcase /> : null}
         {view === 'popup' ? (
-          <div style={{ width: 328, border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
+          <div style={{ width: 346, border: '1px solid var(--border)', borderRadius: 12, overflow: 'hidden' }}>
             <Popup />
           </div>
         ) : null}

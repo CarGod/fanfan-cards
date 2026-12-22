@@ -7,7 +7,7 @@ import { getSettings, isHostEnabled, watchSettings } from '@/storage/repositorie
 import { DEFAULT_SETTINGS, PROVIDER_CATALOGUE, providerLabel, providerMeta, type Settings } from '@/types/settings.ts'
 import { AIError, aiErrorMessage, type ProviderId } from '@/types/ai.ts'
 import { isExtensionAlive, isOrphaned, noteOrphanError, onOrphaned } from '@/shared/extensionContext.ts'
-import { BrandMark } from './icons.tsx'
+import { BrandMark, ExternalIcon } from './icons.tsx'
 import { useI18n } from '@/i18n/react.ts'
 
 export function ProviderNotice({ inline = false }: { inline?: boolean }) {
@@ -55,7 +55,7 @@ export function ProviderNotice({ inline = false }: { inline?: boolean }) {
   }, [menuOpen])
   const signature = health ? `${health.id}/${health.recovered ? 'recovered' : health.fallbackError ? `fallback:${health.fallback}:${health.fallbackError}` : 'outage'}` : ''
   const quietFallback = health?.fallback && !health.recovered && !health.fallbackError
-  const feedback = toast ? <div role="status" aria-live="polite" style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 2147483647, maxWidth: 'calc(100vw - 40px)', padding: '12px 16px', borderRadius: 12, background: '#252932', color: '#fff', boxShadow: '0 4px 20px #17203325', font: '13px/1.5 system-ui, sans-serif' }}>{toast}</div> : null
+  const feedback = toast ? <div role="status" aria-live="polite" style={{ position: 'fixed', right: 20, bottom: 20, zIndex: 2147483647, maxWidth: 'calc(100vw - 40px)', padding: '12px 16px', borderRadius: 12, background: 'var(--text)', color: 'var(--surface)', boxShadow: 'var(--shadow-float)', font: '13px/1.5 system-ui, sans-serif' }}>{toast}</div> : null
   if (!health || !dismissalsLoaded || hidden.includes(signature) || (quietFallback && !stale) || (!inline && !isHostEnabled(settings, location.hostname))) return feedback
   const dismiss = () => {
     const next = [...hidden.filter(item => item !== signature), signature].slice(-40)
@@ -102,34 +102,34 @@ export function ProviderNotice({ inline = false }: { inline?: boolean }) {
     const next = event.key === 'Home' ? 0 : event.key === 'End' ? items.length - 1 : (index + (event.key === 'ArrowUp' ? -1 : 1) + items.length) % items.length
     items[next]?.focus()
   }
-  const button: CSSProperties = { border: '1px solid #dfe2e8', borderRadius: 9, background: '#fff', color: '#343842', padding: '8px 12px', cursor: busy ? 'wait' : 'pointer', font: 'inherit', fontSize: 12 }
+  const button: CSSProperties = { border: '1px solid var(--border)', borderRadius: 9, background: 'var(--surface)', color: 'var(--text)', padding: '8px 12px', cursor: busy ? 'wait' : 'pointer', font: 'inherit', fontSize: 12 }
   const failingId = state.fallbackError && state.fallback ? state.fallback : state.original
   const failingModel = failingId === state.original ? state.model : model(failingId)
-  return <>{feedback}<aside aria-label={`${t('app.name')} · ${t('provider.notice.title')}`} style={{ ...(inline ? { marginBottom: 16 } : { position: 'fixed', right: 18, bottom: 18, zIndex: 2147483647 }), width: inline ? 'auto' : 352, maxWidth: 'calc(100vw - 36px)', boxSizing: 'border-box', padding: 16, borderRadius: 16, border: '1px solid #e4e6ec', background: '#fff', color: '#252932', boxShadow: '0 8px 32px #17203320', font: '13px/1.5 system-ui, sans-serif', pointerEvents: 'auto' }}>
-    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 650, marginBottom: 12 }}><BrandMark size={18} /><span>{t('app.name')}</span><span style={{ color: '#757c88', fontSize: 12, fontWeight: 400 }}>· {t('provider.notice.title')}</span></div>
+  return <>{feedback}<aside aria-label={`${t('app.name')} · ${t('provider.notice.title')}`} style={{ ...(inline ? { marginBottom: 16 } : { position: 'fixed', right: 18, bottom: 18, zIndex: 2147483647 }), width: inline ? 'auto' : 352, maxWidth: 'calc(100vw - 36px)', boxSizing: 'border-box', padding: 16, borderRadius: 16, border: '1px solid var(--border)', background: 'var(--surface)', color: 'var(--text)', boxShadow: 'var(--shadow-float)', font: '13px/1.5 system-ui, sans-serif', pointerEvents: 'auto' }}>
+    <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 650, marginBottom: 12 }}><BrandMark size={18} /><span>{t('app.name')}</span><span style={{ color: 'var(--text-muted)', fontSize: 12, fontWeight: 400 }}>· {t('provider.notice.title')}</span></div>
     <div role="status" aria-live="polite">
       <strong>{stale ? t('provider.notice.updated') : state.recovered ? t('provider.notice.recovered') : t('provider.notice.failed', { provider: name(failingId) })}</strong>
-      {!stale && <div style={{ fontFamily: 'ui-monospace, monospace', overflowWrap: 'anywhere', fontSize: 12, color: '#636b78', marginTop: 2 }}>{state.recovered ? `${name(state.original)} · ${state.model}` : failingModel}</div>}
-      <p style={{ margin: '8px 0', fontSize: 12, color: '#606875' }}>{stale ? t('provider.notice.refresh_hint') : state.recovered ? t('provider.notice.restore_hint') : aiErrorMessage(state.fallbackError ?? state.code)}</p>
-      {!stale && state.fallback && <div style={{ background: '#f5f6f8', borderRadius: 8, padding: '8px 10px', marginTop: 10, fontSize: 12 }}><span style={{ color: '#707786' }}>{t('provider.notice.current')} </span><strong>{name(current)}</strong><div style={{ color: '#707786', overflowWrap: 'anywhere' }}>{model(current) || t('provider.notice.google_hint')}</div></div>}
-      {!stale && <p style={{ color: '#7b8290', margin: '10px 0 0', fontSize: 11 }}>{t(state.fallback ? 'provider.notice.monitoring' : 'provider.notice.choose_hint')}</p>}
+      {!stale && <div style={{ fontFamily: 'ui-monospace, monospace', overflowWrap: 'anywhere', fontSize: 12, color: 'var(--text-soft)', marginTop: 2 }}>{state.recovered ? `${name(state.original)} · ${state.model}` : failingModel}</div>}
+      <p style={{ margin: '8px 0', fontSize: 12, color: 'var(--text-soft)' }}>{stale ? t('provider.notice.refresh_hint') : state.recovered ? t('provider.notice.restore_hint') : aiErrorMessage(state.fallbackError ?? state.code)}</p>
+      {!stale && state.fallback && <div style={{ background: 'var(--surface-soft)', borderRadius: 8, padding: '8px 10px', marginTop: 10, fontSize: 12 }}><span style={{ color: 'var(--text-muted)' }}>{t('provider.notice.current')} </span><strong>{name(current)}</strong><div style={{ color: 'var(--text-muted)', overflowWrap: 'anywhere' }}>{model(current) || t('provider.notice.google_hint')}</div></div>}
+      {!stale && <p style={{ color: 'var(--text-muted)', margin: '10px 0 0', fontSize: 11 }}>{t(state.fallback ? 'provider.notice.monitoring' : 'provider.notice.choose_hint')}</p>}
     </div>
-    {error && <div role="alert" style={{ color: '#a32c22', marginTop: 8 }}>{error}</div>}
+    {error && <div role="alert" style={{ color: 'var(--danger)', marginTop: 8 }}>{error}</div>}
     <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, marginTop: 14 }}>
       {stale ? <button style={button} onClick={() => location.reload()}>{t('card.action.reload')}</button> : <>
         {state.recovered && <button style={button} disabled={busy} onClick={() => void action()}>{t('provider.restore')}</button>}
         <div ref={picker} style={{ position: 'relative' }}>
-          <button ref={trigger} style={{ ...button, background: '#fff2eb', borderColor: '#ffcbb7', color: '#a63d1b', fontWeight: 600 }} disabled={busy} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { if (guard()) setMenuOpen(!menuOpen) }}>{t('provider.notice.switch')} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style={{ marginLeft: 5, verticalAlign: 'middle', transform: (inline ? menuOpen : !menuOpen) ? 'rotate(180deg)' : undefined, transition: 'transform 150ms ease' }}><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
-          {menuOpen && <div role="menu" aria-label={t('provider.notice.switch')} onKeyDown={keyboard} style={{ position: 'absolute', ...(inline ? { top: 'calc(100% + 8px)' } : { bottom: 'calc(100% + 8px)' }), left: 0, width: 284, maxWidth: 'calc(100vw - 70px)', maxHeight: 'min(320px, calc(100vh - 150px))', overflowY: 'auto', background: '#fff', border: '1px solid #e1e4ea', borderRadius: 12, boxShadow: '0 8px 28px #17203326', padding: 5, zIndex: 2 }}>
+          <button ref={trigger} style={{ ...button, background: 'var(--primary-soft)', borderColor: 'var(--context-border)', color: 'var(--primary-ink)', fontWeight: 600 }} disabled={busy} aria-haspopup="menu" aria-expanded={menuOpen} onClick={() => { if (guard()) setMenuOpen(!menuOpen) }}>{t('provider.notice.switch')} <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" style={{ marginLeft: 5, verticalAlign: 'middle', transform: (inline ? menuOpen : !menuOpen) ? 'rotate(180deg)' : undefined, transition: 'transform 150ms ease' }}><path d="M2.5 4.5 6 8l3.5-3.5" fill="none" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round" /></svg></button>
+          {menuOpen && <div role="menu" aria-label={t('provider.notice.switch')} onKeyDown={keyboard} style={{ position: 'absolute', ...(inline ? { top: 'calc(100% + 8px)' } : { bottom: 'calc(100% + 8px)' }), left: 0, width: 284, maxWidth: 'calc(100vw - 70px)', maxHeight: 'min(320px, calc(100vh - 150px))', overflowY: 'auto', background: 'var(--surface)', border: '1px solid var(--border)', borderRadius: 12, boxShadow: 'var(--shadow-float)', padding: 5, zIndex: 2 }}>
             {choices.map(meta => {
               const unavailable = meta.id === state.original && !state.recovered
-              return <button key={meta.id} role="menuitemradio" aria-checked={meta.id === current} disabled={busy || unavailable || meta.id === current} onClick={() => void action(meta.id)} style={{ ...button, border: 0, textAlign: 'left', width: '100%', padding: '9px 10px', opacity: unavailable ? .5 : 1, background: meta.id === current ? '#f4f5f8' : '#fff' }}><span style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><strong>{name(meta.id)}</strong><span style={{ fontSize: 11 }}>{unavailable ? t('provider.notice.unavailable') : meta.id === current ? t('provider.notice.in_use') : ''}</span></span><span style={{ display: 'block', color: '#777f8b', fontSize: 11, overflowWrap: 'anywhere' }}>{model(meta.id) || t('provider.notice.google_hint')}</span></button>
+              return <button key={meta.id} role="menuitemradio" aria-checked={meta.id === current} disabled={busy || unavailable || meta.id === current} onClick={() => void action(meta.id)} style={{ ...button, border: 0, textAlign: 'left', width: '100%', padding: '9px 10px', opacity: unavailable ? .5 : 1, background: meta.id === current ? 'var(--surface-soft)' : 'var(--surface)' }}><span style={{ display: 'flex', justifyContent: 'space-between', gap: 6 }}><strong>{name(meta.id)}</strong><span style={{ fontSize: 11 }}>{unavailable ? t('provider.notice.unavailable') : meta.id === current ? t('provider.notice.in_use') : ''}</span></span><span style={{ display: 'block', color: 'var(--text-muted)', fontSize: 11, overflowWrap: 'anywhere' }}>{model(meta.id) || t('provider.notice.google_hint')}</span></button>
             })}
-            <button role="menuitem" disabled={busy} onClick={() => void openSettings()} style={{ ...button, width: '100%', border: 0, borderTop: '1px solid #eceef2', borderRadius: 0, textAlign: 'left', color: '#b34a26', marginTop: 4 }}>＋ {t('provider.notice.add')} ↗</button>
+            <button role="menuitem" disabled={busy} onClick={() => void openSettings()} style={{ ...button, width: '100%', border: 0, borderTop: '1px solid var(--border)', borderRadius: 0, textAlign: 'left', color: 'var(--primary-ink)', marginTop: 4 }}>{t('provider.notice.add')} <ExternalIcon /></button>
           </div>}
         </div>
       </>}
-      <button style={{ ...button, borderColor: 'transparent', color: '#737b87' }} disabled={busy} onClick={dismiss}>{t(state.recovered ? 'provider.keep' : 'provider.dismiss')}</button>
+      <button style={{ ...button, borderColor: 'transparent', color: 'var(--text-muted)' }} disabled={busy} onClick={dismiss}>{t(state.recovered ? 'provider.keep' : 'provider.dismiss')}</button>
     </div>
   </aside></>
 }

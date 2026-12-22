@@ -2,21 +2,6 @@ import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import { describe, expect, it } from 'vitest'
 
-/**
- * The design system, enforced.
- *
- * A bright orange brand colour buys shelf recognition and charges for it: at
- * #ff6a3d it scores 2.85:1 on white, so it works as a fill and fails as text,
- * as a hairline, and as a focus ring. `design-token.css` documents the split
- * (`--primary` / `--primary-line` / `--primary-ink`) — but documentation does
- * not survive contact with a hurried edit.
- *
- * Both checks below started as real defects: seven components were painting
- * links, focus rings, spinners and active borders with the fill colour, and the
- * contextual explanation wore the brand colour on one surface and the AI colour
- * on the other.
- */
-
 const read = (relative: string) =>
   readFileSync(fileURLToPath(new URL(relative, import.meta.url)), 'utf8')
 
@@ -27,7 +12,7 @@ const stripComments = (css: string) => css.replace(/\/\*[\s\S]*?\*\//g, '')
 function relativeLuminance(hex: string): number {
   const channel = (value: number) => {
     const c = value / 255
-    return c <= 0.03928 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4
   }
   const [r, g, b] = [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
   return 0.2126 * channel(r!) + 0.7152 * channel(g!) + 0.0722 * channel(b!)
@@ -54,101 +39,66 @@ function resolve(map: Map<string, string>, name: string, depth = 0): string {
   if (depth > 8) throw new Error(`token cycle at ${name}`)
   const reference = /^var\((--[\w-]+)\)$/.exec(value)
   if (reference) return resolve(map, reference[1]!, depth + 1)
-  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${name} is not a plain hex: ${value}`)
+  const channels = /^rgba\(([^)]+)\)$/.exec(value)?.[1]?.split(',').map(Number)
+  if (channels) {
+    const surface = resolve(map, '--surface')
+    const a = channels[3]!
+    return '#' + channels.slice(0, 3).map((channel, i) => {
+      const under = parseInt(surface.slice(1 + i * 2, 3 + i * 2), 16)
+      return Math.round(channel * a + under * (1 - a)).toString(16).padStart(2, '0')
+    }).join('')
+  }
+  if (!/^#[0-9a-f]{6}$/i.test(value)) throw new Error(`${name} is not a color: ${value}`)
   return value
 }
 
-function themes() {
-  const css = stripComments(read('./design-token.css'))
-
-  // The light palette is the first `:root, :host` block; dark overrides sit in
-  // the prefers-color-scheme block and are layered on top.
-  const blocks = [...css.matchAll(/:root,\s*:host\s*\{([\s\S]*?)\n\s*\}/g)].map((m) => m[1]!)
-  expect(blocks.length, 'expected a light block and a dark block').toBe(2)
-
-  const light = declarations(blocks[0]!)
-  const dark = new Map(light)
-  for (const [name, value] of declarations(blocks[1]!)) dark.set(name, value)
-  return { light, dark }
+const tokens = stripComments(read('./design-token.css'))
+function theme(dark: boolean) {
+  const map = new Map<string, string>()
+  for (const rule of rules(tokens)) {
+    if (!rule.selector.includes(':host') || !rule.selector.startsWith(':root')) continue
+    if (rule.selector.includes(':not') || (rule.selector.includes('data-theme') && !dark)) continue
+    for (const [name, value] of declarations(rule.body)) map.set(name, value)
+  }
+  return map
 }
 
-/**
- * Deliberate deviations from AA, recorded rather than removed.
- *
- * Pinned to the measured ratio (±0.05) so that changing the brand colour makes
- * the test fail and forces the decision to be taken again, instead of letting
- * the shortfall drift quietly.
- */
-const EXCEPTIONS: Array<[string, string, number, string]> = [
-  [
-    '--primary-text',
-    '--primary',
-    2.85,
-    'White on flame is 2.85:1, below AA. Chosen over dark ink (6.37:1) because ' +
-      'black on orange is the hazard palette, and over deepening the fill to ' +
-      '#d14926/#c6431a because that reads brick and split the mark from the button.',
-  ],
+const pairs: Array<[string, string, number]> = [
+  ['text','bg',7], ['text','surface',7], ['text-soft','surface',7],
+  ['text-muted','surface',4.5], ['primary-ink','surface',4.5],
+  ['primary-ink','primary-soft',4.5], ['context-ink','context-bg',7],
+  ['primary-ink','context-bg',4.5], ['control-edge','surface',3],
+  ['primary-line','surface',3], ['primary-text','primary',4.5],
+  ['primary-text','primary-strong',4.5],
 ]
+for (const status of ['danger', 'warning', 'success', 'info']) {
+  pairs.push([status, 'surface', 4.5], [status, status + '-soft', 4.5])
+}
+for (let i = 0; i < 4; i++) pairs.push([`level-${i}`, 'surface', 3])
 
-/** [foreground, background, minimum]. AA: 4.5 for text, 3 for UI elements. */
-const PAIRS: Array<[string, string, number]> = [
-  ['--text', '--surface', 4.5],
-  ['--text', '--bg', 4.5],
-  ['--text-soft', '--surface', 4.5],
-  ['--text-faint', '--surface', 3],
-  ['--primary-ink', '--surface', 4.5],
-  ['--primary-line', '--surface', 3],
-  ['--primary-ink', '--primary-soft', 4.5],
-  ['--accent', '--surface', 4.5],
-  ['--accent', '--accent-soft', 4.5],
-  ['--success', '--surface', 4.5],
-  ['--warning', '--surface', 4.5],
-  ['--danger', '--surface', 4.5],
-  ['--danger', '--danger-soft', 4.5],
-  ['--success', '--success-soft', 4.5],
-  ['--level-0', '--surface', 3],
-  ['--level-1', '--surface', 3],
-  ['--level-2', '--surface', 3],
-  ['--level-3', '--surface', 3],
-]
-
-describe('design tokens', () => {
-  it('declares on :host as well as :root, or the reading card loses every token', () => {
-    // The card lives in a shadow root, which cannot see the page's :root. A
-    // token file that targets :root alone fails silently on the one surface
-    // that matters most.
-    expect(stripComments(read('./design-token.css'))).toMatch(/:root,\s*:host\s*\{/)
-  })
-
-  for (const theme of ['light', 'dark'] as const) {
-    for (const [fg, bg, min] of PAIRS) {
-      it(`${theme}: ${fg} on ${bg} meets ${min}:1`, () => {
-        const map = themes()[theme]
-        const ratio = contrast(resolve(map, fg), resolve(map, bg))
-        expect(Number(ratio.toFixed(2))).toBeGreaterThanOrEqual(min)
-      })
-    }
-  }
-
-  for (const [fg, bg, expected, why] of EXCEPTIONS) {
-    it(`light: ${fg} on ${bg} is a known ${expected}:1 deviation — ${why.slice(0, 48)}…`, () => {
-      const ratio = contrast(resolve(themes().light, fg), resolve(themes().light, bg))
-      expect(ratio).toBeGreaterThan(expected - 0.05)
-      expect(ratio).toBeLessThan(expected + 0.05)
+for (const dark of [false, true]) {
+  describe(`classic ${dark ? 'dark' : 'light'}`, () => {
+    const map = theme(dark)
+    it('binds the correct button and guarantees contrast across its gradient', () => {
+      const expected = dark ? '#F26B3A' : '#D44418'
+      expect(resolve(map, '--primary')).toBe(expected)
+      const stops = map.get(dark ? '--night-primary-gradient' : '--primary-gradient')!.match(/#[a-f0-9]{6}/gi)!
+      expect(stops).toHaveLength(2)
+      for (const stop of [expected, ...stops]) {
+        expect(contrast(resolve(map, '--primary-text'), stop)).toBeGreaterThanOrEqual(4.5)
+      }
     })
-  }
-
-  it('keeps a separate line colour wherever the fill is too weak to be a hairline', () => {
-    for (const theme of ['light', 'dark'] as const) {
-      const map = themes()[theme]
-      const fill = resolve(map, '--primary')
-      if (contrast(fill, resolve(map, '--surface')) >= 3) continue
-      // The fill cannot carry a 1px border here, so --primary-line must be a
-      // genuinely different, darker value — not an alias of --primary.
-      expect(resolve(map, '--primary-line'), `${theme}: --primary-line`).not.toBe(fill)
-      expect(contrast(resolve(map, '--primary-line'), resolve(map, '--surface'))).toBeGreaterThanOrEqual(3)
-    }
+    it.each(pairs)('%s on %s meets %s:1', (fg, bg, min) => {
+      expect(contrast(resolve(map, '--' + fg), resolve(map, '--' + bg))).toBeGreaterThanOrEqual(min)
+    })
   })
+}
+
+it('applies the full dark palette to system and manual dark mode, including shadow hosts', () => {
+  const blocks = rules(tokens).filter(r => r.selector.startsWith(':root') && r.selector.includes('data-theme'))
+  expect(blocks).toHaveLength(2)
+  expect(declarations(blocks[0]!.body)).toEqual(declarations(blocks[1]!.body))
+  expect(tokens).not.toMatch(/--accent|--ff-violet/)
 })
 
 // -------------------------------------------------------------- stylesheet
@@ -167,8 +117,6 @@ describe('stylesheets', () => {
         .filter(([, line]) => FILL_ONLY_VIOLATION.test(line))
         .map(([number, line]) => `${number}: ${line.trim()}`)
 
-      // --primary is #ff6a3d: 2.85:1 on white. Use --primary-ink for text
-      // (4.98:1) or --primary-line for borders and rings (3.67:1).
       expect(offenders).toEqual([])
     })
 
@@ -189,6 +137,7 @@ describe('stylesheets', () => {
  */
 const TEXTLESS_BRAND_FILLS = [
   ".toggle[data-on='true']",
+  '.dot',
   '.bar-today',
   '.progress-fill',
   // 下拉里标「当前是哪一项」的那条 3px 竖杠，是个 ::before 伪元素，装不下文字。

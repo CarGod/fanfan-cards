@@ -25,6 +25,9 @@ const translation = () =>
 describe('字幕叠加层', () => {
   it('双语模式同时显示原文与译文', () => {
     overlay.render(cues, ['这是最好的本地模型'], 500)
+    const capsule = overlay.element.querySelector('.fanfan-video-subtitle-capsule')
+    expect(capsule?.children).toHaveLength(2)
+    expect(source().parentElement).toBe(translation().parentElement)
     expect(source().textContent).toBe('This is the best local model')
     expect(translation().textContent).toBe('这是最好的本地模型')
     expect(source().style.display).toBe('')
@@ -109,7 +112,7 @@ describe('字幕叠加层', () => {
 
   it('底衬不透明度可调，调到没有时改由描边扛住画面', () => {
     overlay.setOptions({ mode: 'bilingual', fontScale: 1, background: 0 })
-    expect(overlay.element.style.getPropertyValue('--ff-subtitle-bg')).toBe('rgba(8, 8, 8, 0)')
+    expect(overlay.element.style.getPropertyValue('--ff-subtitle-alpha')).toBe('0')
     expect(overlay.element.dataset['bare']).toBe('true')
 
     overlay.setOptions({ mode: 'bilingual', fontScale: 1, background: 0.7 })

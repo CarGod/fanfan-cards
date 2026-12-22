@@ -3,7 +3,22 @@ import { SubtitleControl, mountControl } from '@/content/video/controlButton.ts'
 import { SubtitleOverlay } from '@/content/video/subtitleOverlay.ts'
 import { injectVideoStyles } from '@/content/video/styles.ts'
 import { setLanguage } from '@/i18n/index.ts'
-import { BrandMark } from '@/components/icons.tsx'
+import { BrandMark, SettingsIcon, SpeakerIcon } from '@/components/icons.tsx'
+
+const playerIcons = {
+  play: 'M7 4v16l13-8Z',
+  pause: 'M8 5v14M16 5v14',
+  expand: 'M4 10V5h5m6 0h5v5m0 4v5h-5m-6 0H4v-5',
+  theater: 'M3 6h18v12H3Z',
+  menu: 'M3 6h18M3 12h18M3 18h18',
+  add: 'M4 12h16M12 4v16',
+  search: 'M16 16l5 5M18 10.5a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0',
+}
+function PlayerIcon({ name }: { name: keyof typeof playerIcons }) {
+  return <svg width="1em" height="1em" viewBox="0 0 24 24" aria-hidden="true" fill={name === 'play' ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <path d={playerIcons[name]} />
+  </svg>
+}
 
 const EN = new URLSearchParams(location.search).get('lang') === 'en'
 const source = 'Great products make the next step feel obvious.'
@@ -78,7 +93,7 @@ export function YouTubeShowcase() {
         }}
       >
         <div style={{ display: 'flex', alignItems: 'center', gap: 17 }}>
-          <span style={{ fontSize: 24, color: '#f1f1f1' }}>☰</span>
+          <span style={{ fontSize: 24, color: '#f1f1f1' }}><PlayerIcon name="menu" /></span>
           <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontWeight: 800, fontSize: 20 }}>
             <span
               style={{
@@ -91,7 +106,7 @@ export function YouTubeShowcase() {
                 fontSize: 12,
               }}
             >
-              ▶
+              <PlayerIcon name="play" />
             </span>
             YouTube
           </div>
@@ -114,8 +129,8 @@ export function YouTubeShowcase() {
           {EN ? 'Search' : '搜索'}
         </div>
         <div style={{ display: 'flex', justifyContent: 'flex-end', alignItems: 'center', gap: 20 }}>
-          <span style={{ color: '#d9d9d9', fontSize: 20 }}>⌕</span>
-          <span style={{ color: '#d9d9d9', fontSize: 19 }}>＋</span>
+          <span style={{ color: '#d9d9d9', fontSize: 20 }}><PlayerIcon name="search" /></span>
+          <span style={{ color: '#d9d9d9', fontSize: 19 }}><PlayerIcon name="add" /></span>
           <div style={{ width: 34, height: 34, borderRadius: '50%', background: '#565b66', display: 'grid', placeItems: 'center', fontWeight: 800 }}>L</div>
         </div>
       </header>
@@ -216,12 +231,12 @@ export function YouTubeShowcase() {
               <div style={{ width: '42%', height: '100%', background: '#f00' }} />
             </div>
             <div style={{ position: 'absolute', left: 18, bottom: 4, height: 48, display: 'flex', alignItems: 'center', gap: 21, fontSize: 19 }}>
-              <span>▶</span><span>▮▮</span><span>🔊</span><span style={{ fontSize: 13 }}>6:18 / 14:42</span>
+              <span><PlayerIcon name="play" /></span><span><PlayerIcon name="pause" /></span><span><SpeakerIcon size={19} /></span><span style={{ fontSize: 13 }}>6:18 / 14:42</span>
             </div>
             <div ref={controlsRef} className="ytp-right-controls" style={{ position: 'absolute', right: 14, bottom: 4, height: 48, display: 'flex', alignItems: 'center' }}>
-              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}>⚙</span>
-              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}>▭</span>
-              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}>⛶</span>
+              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}><SettingsIcon size={18} /></span>
+              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}><PlayerIcon name="theater" /></span>
+              <span style={{ width: 48, textAlign: 'center', fontSize: 18 }}><PlayerIcon name="expand" /></span>
             </div>
           </div>
         </div>

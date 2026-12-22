@@ -146,7 +146,7 @@ describe('speak playback and fallback orchestration', () => {
   let getVoicesMock: ReturnType<typeof vi.fn>
   let voicesChangedListeners: Array<() => void>
   let sendMessageMock: ReturnType<typeof vi.fn>
-  let startedSources: Array<{ stop: ReturnType<typeof vi.fn>; playbackRate: { value: number } }>
+  let startedSources: Array<{ onended: (() => void) | null; stop: ReturnType<typeof vi.fn>; playbackRate: { value: number } }>
 
   beforeEach(() => {
     vi.useFakeTimers()
@@ -239,6 +239,23 @@ describe('speak playback and fallback orchestration', () => {
     expect(sendMessageMock).toHaveBeenCalledTimes(1)
     expect(startedSources).toHaveLength(2)
     expect(startedSources[0]!.stop).toHaveBeenCalledTimes(1)
+  })
+
+  it('resets the previous card’s waves and ignores a late playback event', async () => {
+    const previous = vi.fn()
+    const current = vi.fn()
+    speak('pine', undefined, previous)
+    await flushMicrotasks()
+    const lateEnd = startedSources[0]!.onended!
+    expect(previous).toHaveBeenLastCalledWith(true)
+    speak('candle', undefined, current)
+    await flushMicrotasks()
+    expect(previous).toHaveBeenLastCalledWith(false)
+    expect(current).toHaveBeenLastCalledWith(true)
+    lateEnd()
+    expect(current).toHaveBeenLastCalledWith(true)
+    startedSources[1]!.onended!()
+    expect(current).toHaveBeenLastCalledWith(false)
   })
 
   it('skips dictionary audio for long sentences and uses high-quality synthesis directly', () => {

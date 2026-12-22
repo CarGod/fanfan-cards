@@ -1,3 +1,4 @@
+import { installStyles } from '../dom/installStyles.ts'
 import { OVERLAY_CLASS } from './subtitleOverlay.ts'
 import { BUTTON_CLASS, PANEL_CLASS } from './controlButton.ts'
 import { CHIP_CLASS, HOST_CLASS } from './generic.ts'
@@ -39,47 +40,44 @@ const CSS = `
   bottom: 14%;
 }
 
-.${OVERLAY_CLASS}-source,
-.${OVERLAY_CLASS}-translation {
-  display: inline-block;
-  max-width: 100%;
-  padding: 0.1em 0.42em;
-  border-radius: 4px;
-  /* 由叠加层按读者选的档位写进来，见 subtitleOverlay.ts */
-  background: var(--ff-subtitle-bg, rgba(8, 8, 8, 0.7));
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
+.fanfan-video-subtitle-capsule,
+.${LINE_CLASS} > span {
+  display: inline-flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  max-width: min(86%, 780px);
+  padding: 8px 18px 9px;
+  border-radius: 13px;
+  background: rgba(16, 15, 14, var(--ff-subtitle-alpha, 0.72));
+  backdrop-filter: blur(12px) saturate(125%);
+  box-shadow: 0 8px 24px rgba(0,0,0,.34), inset 0 .5px 0 rgba(255,255,255,.16);
+  text-shadow: 0 1px 2px rgba(0,0,0,.55);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
 }
 
-/*
- * 底衬关掉之后，可读性全靠描边。
- *
- * 四向 1px 的阴影比一层模糊管用得多：字幕会压在任意一帧画面上，
- * 浅色画面里模糊阴影等于没有。
- */
-.${OVERLAY_CLASS}[data-bare="true"] .${OVERLAY_CLASS}-source,
-.${OVERLAY_CLASS}[data-bare="true"] .${OVERLAY_CLASS}-translation {
-  text-shadow:
-    0 0 3px rgba(0, 0, 0, 0.95),
-    1px 1px 0 rgba(0, 0, 0, 0.9),
-    -1px 1px 0 rgba(0, 0, 0, 0.9),
-    1px -1px 0 rgba(0, 0, 0, 0.9),
-    -1px -1px 0 rgba(0, 0, 0, 0.9);
-}
-
-/* 原文退一步：它是给对照用的，主角是译文。 */
 .${OVERLAY_CLASS}-source {
-  color: rgba(255, 255, 255, 0.82);
-  font-weight: 400;
-  margin-bottom: 0.18em;
+  color: rgba(245, 240, 234, 0.80);
+  font-weight: 450;
+  line-height: 1.38;
+  letter-spacing: .01em;
 }
 
-.${OVERLAY_CLASS}-translation {
-  display: block;
-  width: fit-content;
-  margin: 0 auto;
+.${OVERLAY_CLASS}-translation, .${LINE_CLASS} > span {
   color: #fff;
+  line-height: 1.42;
   font-weight: 600;
+}
+
+.${OVERLAY_CLASS}[data-bare="true"] .fanfan-video-subtitle-capsule {
+  background: transparent;
+  backdrop-filter: none;
+  box-shadow: none;
+  text-shadow: 0 1px 2px #000, 0 0 5px #000;
+  -webkit-text-stroke: 1.5px rgba(0,0,0,.65);
+  paint-order: stroke fill;
 }
 
 /*
@@ -122,13 +120,13 @@ const CSS = `
   pointer-events: auto;
 }
 .${CHIP_CLASS}[data-status="on"] {
-  background: #ff6a3d;
+  background: #d44418;
 }
 .${CHIP_CLASS}[data-status="loading"] {
-  background: rgba(255, 106, 61, 0.6);
+  background: #9a5800;
 }
 .${CHIP_CLASS}[data-status="error"] {
-  background: rgba(206, 44, 49, 0.85);
+  background: #c4322b;
 }
 
 /* B 站：我们的双语层开着时，把它自己画的那行字幕收起来，免得三行叠在一起。 */
@@ -146,25 +144,14 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
   line-height: 1.35;
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
 }
-.${LINE_CLASS} > span {
-  display: inline-block;
-  padding: 0.1em 0.42em;
-  border-radius: 4px;
-  background: rgba(8, 8, 8, 0.7);
-  color: #fff;
-  font-weight: 600;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.85);
-  white-space: pre-wrap;
-}
-
 /* 选字幕区域时的框和提示。 */
 .${PICK_BOX_CLASS} {
   position: fixed;
   z-index: 2147483001;
   pointer-events: none;
-  border: 2px solid #ff6a3d;
+  border: 2px solid #d44418;
   border-radius: 4px;
-  background: rgba(255, 106, 61, 0.12);
+  background: rgba(212, 68, 24, 0.12);
   box-sizing: border-box;
 }
 .${PICK_HINT_CLASS} {
@@ -194,6 +181,10 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
  * 表现出来就是「按钮位置错乱」。48px 是控制栏里所有原生按钮的宽度。
  */
 .${BUTTON_CLASS} {
+  appearance: none;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -236,13 +227,13 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
  * 图标要是那时候就亮着，它就在说谎，读者只会觉得功能坏了。
  */
 .${BUTTON_CLASS}[data-status="on"] svg {
-  color: #ff6a3d;
+  color: #f26b3a;
   opacity: 1;
 }
 
 /* 正在准备：橙色但呼吸着，说明「在动，还没好」。 */
 .${BUTTON_CLASS}[data-status="loading"] svg {
-  color: #ff6a3d;
+  color: #f26b3a;
   animation: fanfan-subtitle-pulse 1.4s ease-in-out infinite;
 }
 
@@ -263,12 +254,14 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
   bottom: 58px;
   /* 控制栏大约在 60，面板必须压在它上面，否则点不到。 */
   z-index: 72;
-  width: 256px;
-  padding: 10px 12px;
+  width: min(272px, calc(100% - 24px));
+  padding: 12px 14px;
   box-sizing: border-box;
-  border-radius: 10px;
-  background: rgba(18, 18, 18, 0.96);
-  color: #fff;
+  border-radius: 14px;
+  border: 1px solid rgba(255,255,255,.10);
+  background: rgba(22, 20, 18, 0.92);
+  backdrop-filter: blur(16px) saturate(140%);
+  color: #f2ede6;
   font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
   font-size: 13px;
   line-height: 1.5;
@@ -306,7 +299,7 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
 }
 
 .${PANEL_CLASS}-toggle[data-on="true"] {
-  background: #ff6a3d;
+  background: #d44418;
 }
 
 .${PANEL_CLASS}-toggle::after {
@@ -352,20 +345,69 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
  * 橙底 2.85:1，在一个随时会被视频画面反光干扰的小控件上不够。这里让位给可读性。
  */
 .${PANEL_CLASS}-segmented button[data-active="true"] {
-  background: #fff;
-  color: #0f0f0f;
+  background: #f2ede6;
+  color: #161311;
   font-weight: 600;
 }
 
-.${PANEL_CLASS}-language {
-  color: #fff;
-  background: #303030;
-  border: 1px solid #777;
-  border-radius: 5px;
-  padding: 4px 8px;
-  max-width: 160px;
-  font: inherit;
+.${BUTTON_CLASS}, .${CHIP_CLASS}, .${PANEL_CLASS} button {
+  outline: none !important;
 }
+.${PANEL_CLASS} button:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.${PANEL_CLASS}-toggle:focus-visible { box-shadow: inset 0 0 0 1px white; }
+.${PANEL_CLASS}-language { position: relative; }
+.${PANEL_CLASS}-language button {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  cursor: pointer;
+  color: #f2ede6;
+  background: rgba(255,255,255,.10);
+  border: 1px solid rgba(255,255,255,.16);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font: 600 12px/1.4 system-ui, sans-serif;
+  white-space: nowrap;
+}
+.${PANEL_CLASS}-language [aria-haspopup]::after {
+  content: "";
+  width: 12px;
+  height: 12px;
+  background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='m2 4 4 4 4-4' fill='none' stroke='black' stroke-width='1.5' stroke-linecap='round'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+.${PANEL_CLASS}-language [aria-expanded="true"]::after { transform: rotate(180deg); }
+.${PANEL_CLASS}-language [role="listbox"] {
+  position: absolute;
+  z-index: 2;
+  right: 0;
+  min-width: 128px;
+  width: max-content;
+  padding: 4px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  border: 1px solid rgba(255,255,255,.16);
+  background: rgba(35,32,29,.98);
+  box-shadow: 0 8px 24px #0006;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+.${PANEL_CLASS}-language [data-drop="up"] { bottom: calc(100% + 4px); }
+.${PANEL_CLASS}-language [data-drop="down"] { top: calc(100% + 4px); }
+.${PANEL_CLASS}-language [hidden] { display: none; }
+.${PANEL_CLASS}-language [role="option"] {
+  width: 100%;
+  padding: 6px 9px;
+  background: transparent;
+  border: 0;
+}
+.${PANEL_CLASS}-language [role="option"]:is(:hover, :focus-visible) {
+  background: rgba(255,255,255,.12);
+}
+.${PANEL_CLASS}-language [aria-selected="true"] { color: #ff946b; }
 
 .${PANEL_CLASS}-note {
   margin-top: 8px;
@@ -394,9 +436,5 @@ html[${HIDE_NATIVE_ATTR}] ${NATIVE_SUBTITLE_SELECTOR} {
 `
 
 export function injectVideoStyles(): void {
-  if (document.getElementById(STYLE_ID)) return
-  const style = document.createElement('style')
-  style.id = STYLE_ID
-  style.textContent = CSS
-  document.head?.appendChild(style)
+  installStyles(STYLE_ID, CSS, '.' + OVERLAY_CLASS)
 }

@@ -131,13 +131,11 @@ export function ArrowRightIcon({ size = 16, className }: IconProps) {
  * Three meanings in two shapes: the fold is the gesture the product is named
  * after (翻), the rounded rectangle is the card itself, and lifting a corner is
  * what "look at the other side" looks like. It carries none of the vocabulary
- * of a translation tool — no globe, no A→文, no two-way arrows — which is the
+ * of a translation tool — no globe, no A / 文, no two-way arrows — which is the
  * whole point. See `docs/BRAND_GUIDELINE.md`.
  *
- * The colours are fixed rather than themed: a logo is a constant, and the fold
- * has to stay near-white against the flame tile in both themes. Pass `mono` for
- * the single-colour form (print, watermark, disabled states), which inherits
- * `currentColor` instead.
+ * The classic mark keeps its flame and fold in light and dark mode.
+ * Edition tokens may change its colours. Pass mono for a one-ink mark.
  *
  * Below 24px the two text lines on the card face are dropped. At 16px a 5.5-unit
  * bar is well under one physical pixel and would only render as grey haze — the
@@ -176,14 +174,15 @@ export function BrandMark({ size = 26, className, mono = false }: MarkProps) {
 
   return (
     <svg {...svg}>
-      <path d={CARD} fill="#FF6A3D" />
+      <path d={CARD} fill="var(--ff-mark-flame, #FF6A3D)" />
+      <path d="M18 10q1 7 8 8-7 1-8 8-1-7-8-8 7-1 8-8" fill="var(--ff-mark-star, transparent)" />
       {size >= 24 ? (
         <>
-          <rect x="14" y="33" width="24" height="5.5" rx="2.75" fill="#FFF0E6" opacity="0.92" />
-          <rect x="14" y="44" width="15" height="5.5" rx="2.75" fill="#FFF0E6" opacity="0.5" />
+          <rect x="14" y="33" width="24" height="5.5" rx="2.75" fill="var(--ff-mark-line, #FFF0E6)" opacity="0.92" />
+          <rect x="14" y="44" width="15" height="5.5" rx="2.75" fill="var(--ff-mark-line, #FFF0E6)" opacity="0.5" />
         </>
       ) : null}
-      <path d="M41 6 58 23H41Z" fill="#FFC6AE" />
+      <path d="M41 6 58 23H41Z" fill="var(--ff-mark-fold, #FFC6AE)" />
     </svg>
   )
 }

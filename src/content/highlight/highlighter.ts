@@ -83,11 +83,13 @@ export interface HighlightOptions {
   showMastered: boolean
   /** 使用哪套亮/暗成对的高亮主题。 */
   palette: FanfanPaletteId
+  style: 'wash' | 'underline'
 }
 
 const DEFAULT_OPTIONS: HighlightOptions = {
   showMastered: true,
   palette: DEFAULT_FANFAN_PALETTE,
+  style: 'wash',
 }
 
 export class SavedWordHighlighter {
@@ -241,7 +243,7 @@ export class SavedWordHighlighter {
     const next = { ...this.options, ...options }
     const masteredChanged = this.options.showMastered !== next.showMastered
     const paletteChanged = this.options.palette !== next.palette
-    if (!masteredChanged && !paletteChanged) return
+    if (!masteredChanged && !paletteChanged && this.options.style === next.style) return
     this.options = next
     if (masteredChanged) this.reindex()
     if (this.running) {
@@ -277,8 +279,12 @@ export class SavedWordHighlighter {
 
   private applyStyles(): void {
     applyHighlightStyles(
-      highlightCss(this.backdrop, this.options.showMastered, this.options.palette),
+      highlightCss(this.backdrop, this.options.showMastered, this.options.palette, this.options.style),
     )
+  }
+
+  get hitCount(): number {
+    return new Set(this.painted.map(({ entryId }) => entryId)).size
   }
 
   stop(): void {
@@ -485,7 +491,7 @@ function hitRectOf(range: Range, x: number, y: number): DOMRect | null {
 }
 
 /**
- * 坐标 → 文本节点里的第几个字符。
+ * 坐标 转为 文本节点里的第几个字符。
  *
  * `caretRangeFromPoint` 不是标准但 Chrome 一直有；`caretPositionFromPoint` 是标准，
  * Chrome 128 才到。扩展的最低版本是 116，所以先用前者。

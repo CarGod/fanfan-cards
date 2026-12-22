@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type KeyboardEvent } from 'react'
-import { Toggle } from '@/components/index.tsx'
+import { SegmentedControl, Toggle } from '@/components/index.tsx'
 import { useI18n } from '@/i18n/react.ts'
 import {
   DEFAULT_FANFAN_PALETTE,
@@ -29,7 +29,7 @@ export function FanfanSection({
 }) {
   const { t } = useI18n()
   /*
-   * Radio groups have one tab stop, not six independent buttons.
+   * Radio groups have one tab stop.
    *
    * Keep the selected item optimistic so aria-checked/tabIndex change in the
    * same interaction as the key press; chrome.storage can finish a moment
@@ -113,6 +113,18 @@ export function FanfanSection({
           checked={settings.fanfanMode}
           onChange={(next) => void update({ fanfanMode: next })}
           label={t('fanfan.mode.aria')}
+        />
+      </div>
+
+      <div className="fanfan-setting-row">
+        <div className="fanfan-setting-label">{t('options.layout.highlights')}</div>
+        <SegmentedControl
+          value={settings.fanfanHighlightStyle}
+          options={[
+            { value: 'wash', label: t('options.layout.wash') },
+            { value: 'underline', label: t('options.layout.underline') },
+          ]}
+          onChange={next => void update({ fanfanHighlightStyle: next })}
         />
       </div>
 

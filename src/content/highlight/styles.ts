@@ -1,6 +1,7 @@
 import {
   DEFAULT_FANFAN_PALETTE,
   fanfanPaletteColors,
+  underlineInk,
   type FanfanPaletteId,
 } from '@/shared/fanfanPalette.ts'
 import type { Backdrop } from './backdrop.ts'
@@ -13,12 +14,22 @@ import type { Backdrop } from './backdrop.ts'
  *
  * 颜色必须输出为 rgba 实值。扩展自己的 design-token.css 到不了宿主网页；Chrome 的
  * `::highlight()` 在旧版本里也读不到自定义属性，新版本还可能从宿主元素继承同名变量。
- * 六套生产色值因此集中在 `shared/fanfanPalette.ts`，由设置预览和这里共同读取。
+ * 生产色值因此集中在 `shared/fanfanPalette.ts`，由设置预览和这里共同读取。
  */
 
 export const HIGHLIGHT_STYLE_ID = 'fanfan-highlight-style'
 
-function highlightRule(level: number, color: string): string {
+function highlightRule(level: number, color: string, style: 'wash' | 'underline'): string {
+  if (style === 'underline') {
+    const ink = underlineInk(color, level)
+    return `
+::highlight(fanfan-saved-${level}) {
+  text-decoration: underline dotted ${ink} !important;
+  text-decoration-thickness: 1.5px !important;
+  text-underline-offset: 3px !important;
+}
+`
+  }
   return `
 ::highlight(fanfan-saved-${level}) {
   background-color: ${color} !important;
@@ -53,11 +64,12 @@ export function highlightCss(
   backdrop: Backdrop,
   showMastered: boolean,
   palette: FanfanPaletteId = DEFAULT_FANFAN_PALETTE,
+  style: 'wash' | 'underline' = 'wash',
 ): string {
   const colors = fanfanPaletteColors(palette, backdrop)
   const levels = showMastered ? [0, 1, 2, 3] : [0, 1, 2]
   return (
-    levels.map((level) => highlightRule(level, colors[level]!)).join('') +
+    levels.map((level) => highlightRule(level, colors[level]!, style)).join('') +
     forcedColorsCss(showMastered)
   )
 }

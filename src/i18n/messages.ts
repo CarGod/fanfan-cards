@@ -1,3 +1,7 @@
+import { popupMessages } from '@/popup/popupMessages.ts'
+import { studyMessages } from '@/shared/studyMessages.ts'
+import { paletteMessages } from '@/shared/paletteMessages.ts'
+import { optionsMessages } from '@/shared/optionsMessages.ts'
 import type { ResolvedLanguage } from './types.ts'
 
 /**
@@ -17,6 +21,10 @@ import type { ResolvedLanguage } from './types.ts'
 type Entry = Record<ResolvedLanguage, string>
 
 export const MESSAGES = {
+  ...studyMessages,
+  ...popupMessages,
+  ...paletteMessages,
+  ...optionsMessages,
   'feedback.translation_slow': { 'zh-CN': '翻译响应较慢，仍在等待；超时后会提示', en: 'Translation is taking longer than usual. Still waiting; a timeout will be reported.' },
   'provider.config.failed': { 'zh-CN': '故障中', en: 'Unavailable' },
   'provider.config.temporary': { 'zh-CN': '临时使用', en: 'Temporary' },
@@ -271,10 +279,10 @@ export const MESSAGES = {
   'options.nav.data': { 'zh-CN': 'GitHub 仓库', en: 'GitHub repository' },
   'options.welcome.title': { 'zh-CN': '欢迎使用！', en: 'Welcome!' },
   'options.welcome.privacy': {
-    'zh-CN': '划词内容直接发给你选的服务商，开发者没有中转服务器。设置和密钥默认随 Chrome 账号同步，可在「配置同步」改成仅本机。',
-    en: 'What you look up goes straight to the provider you chose; there is no relay server. Settings and keys sync with your Chrome account by default; switch to local-only under Configuration sync.',
+    'zh-CN': '划词内容直接发给你选的服务商，开发者没有中转服务器。可在「数据与快捷键」管理设置和密钥的同步方式。',
+    en: 'What you look up goes straight to the provider you chose; there is no relay server. Manage settings and key sync under Data & shortcuts.',
   },
-  "options.model.desc": {"zh-CN": "AI 请求直接发往你选择的服务商。密钥保存在本机，并按“配置同步”中选择的模式同步或导出。", "en": "AI requests go directly to your chosen provider. Keys are stored locally and synced or exported according to your Configuration mode."},
+  "options.model.desc": {"zh-CN": "AI 请求直接发往你选择的服务商。密钥保存在本机，并按“数据与快捷键”中选择的模式同步或导出。", "en": "AI requests go directly to your chosen provider. Keys are stored locally and synced or exported according to your Configuration mode."},
   'options.provider.badge_recommend': { 'zh-CN': '推荐', en: 'Recommended' },
   'options.provider.badge_free': { 'zh-CN': '免费', en: 'Free' },
   'options.provider.mock_notice': {
@@ -295,8 +303,8 @@ export const MESSAGES = {
   'options.model.model': { 'zh-CN': '模型', en: 'Model' },
   'options.model.hint_active': { 'zh-CN': '生效值：{value}', en: 'In use: {value}' },
   'options.model.hint_default': {
-    'zh-CN': '留空 → 使用默认值 {value}',
-    en: 'Leave blank → default: {value}',
+    'zh-CN': '留空使用默认值 {value}',
+    en: 'Leave blank for default: {value}',
   },
   'options.model.manual_required': {
     'zh-CN': '（此服务商必须手动填写）',
@@ -467,8 +475,8 @@ export const MESSAGES = {
   },
   "options.sync.token.hint": {"zh-CN": "Token 用于连接你的 GitHub 仓库，并随插件配置按所选模式同步或导出。", "en": "The token connects your GitHub repository and is synced or exported with settings according to your selected mode."},
   'options.sync.token.generate': {
-    'zh-CN': '点这里生成（已预选 repo 权限与「永不过期」）→',
-    en: 'Generate one here — repo scope and "never expires" preselected →',
+    'zh-CN': '点这里生成（已预选 repo 权限与「永不过期」）',
+    en: 'Generate one here — repo scope and "never expires" preselected',
   },
   'options.sync.expiry.note_lead': {
     'zh-CN': '选「永不过期」是有意的：会过期的 Token 会让几个月后的后台自动同步',
@@ -489,7 +497,7 @@ export const MESSAGES = {
   'options.sync.action.connect': { 'zh-CN': '连接并创建仓库', en: 'Connect and create repo' },
   'options.sync.action.syncing': { 'zh-CN': '同步中…', en: 'Syncing…' },
   'options.sync.action.sync_now': { 'zh-CN': '立即同步', en: 'Sync now' },
-  'options.sync.action.open_repo': { 'zh-CN': '打开仓库 ↗', en: 'Open repo ↗' },
+  'options.sync.action.open_repo': { 'zh-CN': '打开仓库', en: 'Open repo' },
   'options.sync.auto.title': { 'zh-CN': '自动同步', en: 'Auto sync' },
   'options.sync.auto.desc': {
     'zh-CN': '收藏或删除单词后约 30 秒自动提交一次；此外按下面的间隔兜底轮询',
@@ -650,7 +658,7 @@ export const MESSAGES = {
   },
   'dashboard.stat.total': { 'zh-CN': '词卡总数', en: 'Total cards' },
   'dashboard.stat.total_foot': { 'zh-CN': '今日新增 {count}', en: '+{count} today' },
-  'dashboard.stat.due_action': { 'zh-CN': '开始复习 →', en: 'Start reviewing →' },
+  'dashboard.stat.due_action': { 'zh-CN': '开始复习', en: 'Start reviewing' },
   'dashboard.stat.due_none': { 'zh-CN': '今天没有到期的卡片', en: 'Nothing due today' },
   'dashboard.stat.reviewed_today': { 'zh-CN': '今日复习', en: 'Reviewed today' },
   'dashboard.stat.goal_foot': { 'zh-CN': '目标 {goal} 张', en: 'Goal: {goal} cards' },
@@ -679,7 +687,7 @@ export const MESSAGES = {
   },
   'dashboard.levels.item_title': { 'zh-CN': '{label}：{count}', en: '{label}: {count}' },
   'dashboard.recent.title': { 'zh-CN': '最近收藏', en: 'Recently saved' },
-  'dashboard.recent.all': { 'zh-CN': '查看全部 →', en: 'See all →' },
+  'dashboard.recent.all': { 'zh-CN': '查看全部', en: 'See all' },
   'dashboard.recent.empty': {
     'zh-CN': '还没有记录。打开一篇英文文章，选中一个不认识的词就会出现在这里。',
     en: 'Nothing here yet. Open an English article, select a word you don\'t know, and it lands right here.',
@@ -711,7 +719,7 @@ export const MESSAGES = {
   },
   'vocabulary.empty.title': { 'zh-CN': '词卡还是空的', en: 'No word cards yet' },
   'vocabulary.empty.hint': {
-    'zh-CN': '在任意英文网页上划词 → 点击「解释」→ 收藏，词条就会出现在这里。',
+    'zh-CN': '在任意英文网页上划词，点击「解释」并收藏，词条就会出现在这里。',
     en: 'Select a word on any English page, hit Explain, then save it — the card shows up here.',
   },
   'vocabulary.no_match.title': { 'zh-CN': '没有匹配的词条', en: 'No matching cards' },
@@ -773,8 +781,8 @@ export const MESSAGES = {
   'flashcard.start.begin': { 'zh-CN': '开始复习（{count} 张）', en: 'Start review ({count})' },
   'flashcard.start.ahead': { 'zh-CN': '提前复习', en: 'Review ahead' },
   'flashcard.start.shortcuts': {
-    'zh-CN': '快捷键：空格翻面 · 回车确认（记得）· ← 上一张（撤销评分）· → 跳过 · 1 忘记 · 2 模糊 · 3 记得 · 4 掌握',
-    en: 'Shortcuts: Space flips · Enter accepts (Good) · ← back (undoes the grade) · → skip · 1 Again · 2 Hard · 3 Good · 4 Easy',
+    'zh-CN': '快捷键：空格翻面 · 回车确认（记得）· 左方向键 上一张（撤销评分）· 右方向键 跳过 · 1 忘记 · 2 模糊 · 3 记得 · 4 掌握',
+    en: 'Shortcuts: Space flips · Enter accepts (Good) · Left back (undoes the grade) · Right skip · 1 Again · 2 Hard · 3 Good · 4 Easy',
   },
   'flashcard.done.title': {
     'zh-CN': '本轮完成，复习了 {count} 张',
@@ -789,11 +797,11 @@ export const MESSAGES = {
   'flashcard.done.dashboard': { 'zh-CN': '看看数据', en: 'View stats' },
   'flashcard.nav.previous': { 'zh-CN': '上一张', en: 'Previous card' },
   'flashcard.nav.previous_title': {
-    'zh-CN': '上一张（←）——已评分的会撤销',
-    en: 'Previous (←) — undoes the grade if you gave one',
+    'zh-CN': '上一张（左方向键）——已评分的会撤销',
+    en: 'Previous (Left) — undoes the grade if you gave one',
   },
   'flashcard.nav.next': { 'zh-CN': '下一张', en: 'Next card' },
-  'flashcard.nav.next_title': { 'zh-CN': '下一张（→）——跳过，不评分', en: 'Next (→) — skip without grading' },
+  'flashcard.nav.next_title': { 'zh-CN': '下一张（右方向键）——跳过，不评分', en: 'Next (Right) — skip without grading' },
   'flashcard.nav.end': { 'zh-CN': '结束', en: 'End' },
   'flashcard.card.speak': { 'zh-CN': '朗读', en: 'Play' },
   'flashcard.card.front_hint': {
@@ -801,8 +809,8 @@ export const MESSAGES = {
     en: 'Try to recall what it meant in the sentence · Space or Enter to flip',
   },
   'flashcard.card.flip_hint': {
-    'zh-CN': '空格 / 回车翻面 · ← 上一张 · → 跳过',
-    en: 'Space / Enter to flip · ← back · → skip',
+    'zh-CN': '空格 / 回车翻面 · 左方向键 上一张 · 右方向键 跳过',
+    en: 'Space / Enter to flip · Left back · Right skip',
   },
   'flashcard.card.meaning': { 'zh-CN': '基础释义', en: 'Meaning' },
   'flashcard.card.no_meaning': { 'zh-CN': '（无）', en: '(none)' },
@@ -810,10 +818,10 @@ export const MESSAGES = {
   'flashcard.card.english': { 'zh-CN': 'English', en: 'English definition' },
   'flashcard.card.examples': { 'zh-CN': '例句', en: 'Examples' },
   'flashcard.card.source_context': { 'zh-CN': '当时的原文', en: 'Where you found it' },
-  'flashcard.grade.forgot': { 'zh-CN': '忘记了', en: 'Again' },
-  'flashcard.grade.hard': { 'zh-CN': '有点模糊', en: 'Hard' },
+  'flashcard.grade.forgot': { 'zh-CN': '忘了', en: 'Again' },
+  'flashcard.grade.hard': { 'zh-CN': '模糊', en: 'Hard' },
   'flashcard.grade.good': { 'zh-CN': '记得', en: 'Good' },
-  'flashcard.grade.easy': { 'zh-CN': '完全掌握', en: 'Easy' },
+  'flashcard.grade.easy': { 'zh-CN': '很熟', en: 'Easy' },
   'flashcard.grade.shortcut': { 'zh-CN': '快捷键 {key}', en: 'Shortcut {key}' },
 
   // ── 网页上的划词卡 ────────────────────────────────────────────────────
@@ -1167,8 +1175,8 @@ export const MESSAGES = {
   },
   'fanfan.palette.title': { 'zh-CN': '高亮主题', en: 'Highlight theme' },
   'fanfan.palette.hint': {
-    'zh-CN': '六种综合色调都为亮色和深色网页分别校准，四档从醒目逐步退为安静。',
-    en: 'Six distinct color families are calibrated separately for light and dark pages, with four levels that steadily recede.',
+    'zh-CN': '各套色调都为亮色和深色网页分别校准，四档从醒目逐步退为安静。',
+    en: 'All color families are calibrated separately for light and dark pages, with four levels that steadily recede.',
   },
   'fanfan.palette.aria': { 'zh-CN': '选择翻翻模式高亮主题', en: 'Choose a FanFan highlight theme' },
   'fanfan.palette.recommended': { 'zh-CN': '推荐', en: 'Recommended' },
@@ -1177,36 +1185,6 @@ export const MESSAGES = {
   'fanfan.palette.backdrop_note': {
     'zh-CN': '插件会测量当前网页的实际底色，自动选用对应的亮色或深色色值；不跟随操作系统主题。',
     en: 'The extension measures the page itself and automatically uses its light or dark colors, independently of the operating-system theme.',
-  },
-  'fanfan.palette.warm_field': { 'zh-CN': '暖日麦田', en: 'Sunlit Wheatfield' },
-  'fanfan.palette.warm_field.summary': {
-    'zh-CN': '日光橙走向麦穗金与土壤褐，温暖自然，适合作为默认。',
-    en: 'Sunlit orange settles into wheat gold and earth brown for a natural default.',
-  },
-  'fanfan.palette.glacier_bay': { 'zh-CN': '冰川蓝湾', en: 'Glacier Bay' },
-  'fanfan.palette.glacier_bay.summary': {
-    'zh-CN': '钴蓝沉入湖蓝和钢蓝，冷静清晰，适合技术阅读。',
-    en: 'Cobalt descends through lake and steel blue for clear, analytical reading.',
-  },
-  'fanfan.palette.wisteria_nocturne': { 'zh-CN': '紫藤夜曲', en: 'Wisteria Nocturne' },
-  'fanfan.palette.wisteria_nocturne.summary': {
-    'zh-CN': '洋红紫逐步沉到灰紫，色彩明确，深色网页层次完整。',
-    en: 'Magenta violet recedes into muted purple with especially clear dark-page depth.',
-  },
-  'fanfan.palette.mint_forest': { 'zh-CN': '薄荷森林', en: 'Mint Forest' },
-  'fanfan.palette.mint_forest.summary': {
-    'zh-CN': '鲜绿转入薄荷与苔藓，安静自然，四档依然清楚。',
-    en: 'Fresh green moves through mint and moss for a calm but legible scale.',
-  },
-  'fanfan.palette.cherry_cloud': { 'zh-CN': '樱粉云霞', en: 'Cherry Blush' },
-  'fanfan.palette.cherry_cloud.summary': {
-    'zh-CN': '樱红退到柔粉和烟灰粉，亲和明亮而不过甜。',
-    en: 'Cherry red softens into blush and dusty rose without becoming sugary.',
-  },
-  'fanfan.palette.mist_study': { 'zh-CN': '雾灰书房', en: 'Misty Study' },
-  'fanfan.palette.mist_study.summary': {
-    'zh-CN': '咖棕、石板蓝灰与纸张灰组成低彩度阶梯，最为克制。',
-    en: 'Coffee brown, slate and paper grey form the most restrained low-chroma scale.',
   },
   'fanfan.levels.aria': { 'zh-CN': '四档熟悉度', en: 'Four familiarity levels' },
   'fanfan.level.new': { 'zh-CN': '陌生', en: 'New' },

@@ -33,7 +33,7 @@ const WIDTH_RATIO = 0.0195
 const MIN_PX = 13
 const MAX_PX = 46
 /** 原文退一步：它是拿来对照的，主角是译文。 */
-const SOURCE_RATIO = 0.82
+const SOURCE_RATIO = 0.82 / 1.04
 /** 播放器宽度还没量到时的兜底，别让字幕在第一帧是 0 号字。 */
 const FALLBACK_WIDTH = 960
 /** 低于这个不透明度就认为读者要的是「没有底衬」，描边得自己扛住画面。 */
@@ -63,7 +63,10 @@ export class SubtitleOverlay {
     this.translation = document.createElement('div')
     this.translation.className = `${OVERLAY_CLASS}-translation`
 
-    this.root.append(this.source, this.translation)
+    const capsule = document.createElement('div')
+    capsule.className = 'fanfan-video-subtitle-capsule'
+    capsule.append(this.source, this.translation)
+    this.root.append(capsule)
     this.applyOptions()
   }
 
@@ -121,12 +124,12 @@ export class SubtitleOverlay {
 
   private applyOptions(): void {
     const width = this.playerWidth || FALLBACK_WIDTH
-    const size = clamp(MIN_PX, width * WIDTH_RATIO * this.options.fontScale, MAX_PX)
+    const size = clamp(MIN_PX, width * WIDTH_RATIO * this.options.fontScale * 1.04, MAX_PX)
     this.translation.style.fontSize = `${size.toFixed(1)}px`
     this.source.style.fontSize = `${(size * SOURCE_RATIO).toFixed(1)}px`
 
     const background = clamp(0, this.options.background, 1)
-    this.root.style.setProperty('--ff-subtitle-bg', `rgba(8, 8, 8, ${background})`)
+    this.root.style.setProperty('--ff-subtitle-alpha', String(background))
     // 底衬淡到不管用的时候，可读性只能靠描边接手。
     this.root.dataset['bare'] = String(background < BARE_BACKGROUND)
   }

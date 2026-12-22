@@ -1,12 +1,15 @@
 import { useMemo, useState } from 'react'
-import { Empty, LevelChip, SegmentedControl } from '@/components/index.tsx'
+import { Empty, levelColor, Select, SegmentedControl } from '@/components/index.tsx'
 import { useEntries, useToast } from '@/components/hooks.ts'
 import { removeEntry } from '@/storage/repositories/vocabularyRepo.ts'
 import { buildSnapshot, downloadText, snapshotFilename, toCsv } from '@/services/exportService.ts'
-import { isDue } from '@/flashcard/scheduler.ts'
+import { isDue, levelHistogram, countDue } from '@/flashcard/scheduler.ts'
 import { useI18n } from '@/i18n/react.ts'
-import { familiarityLabel, type FamiliarityLevel, type VocabularyEntry } from '@/types/vocabulary.ts'
-import { formatDue, formatRelative, safeHostname, truncate } from '@/shared/utils.ts'
+import { familiarityLabel, type VocabularyEntry } from '@/types/vocabulary.ts'
+import { formatDue } from '@/shared/utils.ts'
+import { SpeakerIcon } from '@/components/icons.tsx'
+import { speak } from '@/services/speech.ts'
+import { StudyIcon } from '@/app/StudyIcon.tsx'
 import { WordDetail } from './WordDetail.tsx'
 
 type Filter = 'all' | 'due' | '0' | '1' | '2' | '3'
@@ -31,13 +34,14 @@ export function VocabularyPage() {
    * 筛选项在渲染里构造，不再是模块级常量：模块顶层求值会把语言冻结在加载那一刻，
    * 用户之后换界面语言，这排按钮就还是旧的。
    */
+  const levels = useMemo(() => levelHistogram(entries), [entries])
   const filters: ReadonlyArray<{ value: Filter; label: string }> = [
-    { value: 'all', label: t('vocabulary.filter.all') },
-    { value: 'due', label: t('vocabulary.filter.due') },
-    { value: '0', label: familiarityLabel(0) },
-    { value: '1', label: familiarityLabel(1) },
-    { value: '2', label: familiarityLabel(2) },
-    { value: '3', label: familiarityLabel(3) },
+    { value: 'all', label: `${t('vocabulary.filter.all')} ${entries.length}` },
+    { value: 'due', label: `${t('vocabulary.filter.due')} ${countDue(entries)}` },
+    { value: '0', label: `${familiarityLabel(0)} ${levels[0]}` },
+    { value: '1', label: `${familiarityLabel(1)} ${levels[1]}` },
+    { value: '2', label: `${familiarityLabel(2)} ${levels[2]}` },
+    { value: '3', label: `${familiarityLabel(3)} ${levels[3]}` },
   ]
 
   const visible = useMemo(() => {
@@ -91,15 +95,18 @@ export function VocabularyPage() {
       </p>
 
       <div className="toolbar">
-        <input
-          type="search"
-          value={query}
-          placeholder={t('vocabulary.search.placeholder')}
-          onChange={(event) => setQuery(event.target.value)}
-        />
+        <label className="book-search">
+          <StudyIcon name="search" />
+          <input type="search" aria-label={t('vocabulary.search.placeholder')}
+            value={query}
+            placeholder={t('vocabulary.search.placeholder')}
+            onChange={(event) => setQuery(event.target.value)}
+          />
+        </label>
         <SegmentedControl value={filter} options={filters} onChange={setFilter} />
         <div className="spacer" />
-        <SegmentedControl
+        <Select<SortKey>
+          label={t('study.sort')}
           value={sort}
           options={[
             { value: 'recent', label: t('vocabulary.sort.recent') },
@@ -108,18 +115,30 @@ export function VocabularyPage() {
           ]}
           onChange={setSort}
         />
-        <button className="btn btn-ghost btn-sm" onClick={() => void exportJson()}>
-          {t('vocabulary.export.json')}
-        </button>
-        <button className="btn btn-ghost btn-sm" onClick={exportCsv}>
-          {t('vocabulary.export.csv')}
-        </button>
+        <details className="export-menu" onBlur={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false
+        }} onKeyDown={(event) => {
+          if (event.key === 'Escape') {
+            event.currentTarget.open = false
+            event.currentTarget.querySelector('summary')?.focus()
+          }
+        }}>
+          <summary className="btn btn-ghost"><StudyIcon name="export" />{t('study.export')}</summary>
+          <div onClick={(event) => { event.currentTarget.closest('details')!.open = false }}>
+            <button className="btn btn-ghost btn-sm" onClick={() => void exportJson()}>
+              {t('vocabulary.export.json')}
+            </button>
+            <button className="btn btn-ghost btn-sm" onClick={exportCsv}>
+              {t('vocabulary.export.csv')}
+            </button>
+          </div>
+        </details>
       </div>
 
       {visible.length === 0 ? (
         <div className="card">
           <Empty
-            emoji={entries.length === 0 ? '📚' : '🔍'}
+            icon={<StudyIcon name={entries.length === 0 ? 'books' : 'search'} size={44} />}
             title={entries.length === 0 ? t('vocabulary.empty.title') : t('vocabulary.no_match.title')}
             hint={entries.length === 0 ? t('vocabulary.empty.hint') : t('vocabulary.no_match.hint')}
           />
@@ -143,37 +162,23 @@ export function VocabularyPage() {
 function WordRow({ entry, onOpen }: { entry: VocabularyEntry; onOpen: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="card word-row" onClick={onOpen} role="button" tabIndex={0}
-      onKeyDown={(event) => {
-        if (event.key === 'Enter' || event.key === ' ') {
-          event.preventDefault()
-          onOpen()
-        }
-      }}
-    >
-      <div className="word-main">
-        <div className="word-title">
-          <span className="word-term">{entry.word}</span>
-          {entry.cefr ? (
-            <span className="cefr" data-band={entry.cefr[0]}>
-              {entry.cefr}
-            </span>
-          ) : null}
-          {entry.phonetic ? <span className="mono faint">{entry.phonetic}</span> : null}
-          {entry.partOfSpeech ? <span className="chip">{entry.partOfSpeech}</span> : null}
-        </div>
-        <div className="word-meaning">
-          {entry.meaning}
-          {entry.aiExplanation ? ` — ${truncate(entry.aiExplanation.split('\n')[0] ?? '', 80)}` : ''}
-        </div>
-        <div className="faint" style={{ marginTop: 4 }}>
-          {safeHostname(entry.source.url) || t('vocabulary.source.unknown')} · {formatRelative(entry.createdAt)}
-        </div>
-      </div>
-      <div className="word-side">
-        <LevelChip level={entry.review.level as FamiliarityLevel} />
+    <div className="word-row">
+      <button className="word-open" onClick={onOpen}
+        aria-label={t('vocabulary.detail.aria', { word: entry.word })}>
+        <span className="word-index" title={familiarityLabel(entry.review.level)}
+          style={{ background: levelColor(entry.review.level) }} />
+        <strong>{entry.word}</strong>
+        <span className="mono faint">{entry.phonetic}</span>
+        {entry.cefr && <span className="cefr" data-band={entry.cefr[0]}>{entry.cefr}</span>}
+        <span className="word-meaning">{entry.aiExplanation || entry.meaning}</span>
         <span className="faint">{formatDue(entry.review.dueAt)}</span>
-      </div>
+        <StudyIcon name="detail" />
+      </button>
+      <button className="label-speak" title={t('vocabulary.detail.speak_word')}
+        aria-label={t('vocabulary.detail.speak_word')}
+        onClick={() => speak(entry.lemma || entry.word)}>
+        <SpeakerIcon />
+      </button>
     </div>
   )
 }

@@ -16,7 +16,7 @@ if (!container) throw new Error('Missing #root')
  * 不等的话，选了英文的读者每次都会先看见一帧中文再跳过去——那一帧会让人以为
  * 设置没保存。这里多等的是一次 chrome.storage 读取，几毫秒。
  */
-void initI18n().then(() => {
+void initI18n(true).then(() => {
   createRoot(container).render(
     <StrictMode>
       <Options />

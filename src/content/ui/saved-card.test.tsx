@@ -96,9 +96,14 @@ describe('例句与翻译', () => {
    */
   it('标题是「例句与翻译」，不是「原文与翻译」', () => {
     render(entry())
-    const labels = [...container.querySelectorAll('.label')].map((l) => l.textContent ?? '')
-    expect(labels.some((l) => l.includes('例句与翻译'))).toBe(true)
-    expect(labels.some((l) => l.includes('原文'))).toBe(false)
+    expect(container.querySelector('.excerpt')?.getAttribute('aria-label')).toBe('例句与翻译')
+    expect(container.querySelector('.label')).toBeNull()
+  })
+
+  it('标明是收藏时的语境义，首屏展示并保留来源域名', () => {
+    render(entry({ aiExplanation: '模型训练后的阶段' }))
+    expect(container.querySelector('.card-body > :first-child')?.textContent).toContain('收藏时的语境 · 模型训练后的阶段')
+    expect(container.querySelector('.excerpt .source-from')?.textContent).toContain('x.com')
   })
 
   it('顺带说明它来自哪儿', () => {
@@ -125,8 +130,7 @@ describe('缺字段也不能塌', () => {
 
   it('source 在但没有句子时，不显示这一段', () => {
     render(entry({ source: { url: '', title: '', context: '', wideContext: '', capturedAt: 0 } }))
-    const labels = [...container.querySelectorAll('.label')].map((l) => l.textContent ?? '')
-    expect(labels.some((l) => l.includes('例句与翻译'))).toBe(false)
+    expect(container.querySelector('.excerpt')).toBeNull()
     expect(container.textContent).toContain('训练之后的')
   })
 

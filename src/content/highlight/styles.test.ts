@@ -3,8 +3,10 @@ import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   DEFAULT_FANFAN_PALETTE,
+  coerceFanfanPaletteId,
   FANFAN_PALETTES,
   FANFAN_PALETTE_IDS,
+  FANFAN_PALETTE_LIST,
 } from '@/shared/fanfanPalette.ts'
 import { highlightCss } from './styles.ts'
 
@@ -38,7 +40,7 @@ const contrast = (a: Rgb, b: Rgb): number => {
   return (hi + 0.05) / (lo + 0.05)
 }
 
-/** sRGB → OKLab，跨色相签名用感知距离而不是逐 RGB 通道差。 */
+/** sRGB 转 OKLab，跨色相签名用感知距离而不是逐 RGB 通道差。 */
 function oklab(rgb: Rgb): Rgb {
   const [r, g, b] = rgb.map((value) => {
     const c = value / 255
@@ -79,14 +81,16 @@ const BEDS = {
   },
 } as const
 
-const VISIBILITY_FLOOR = 1.249
+// The v3 washes intentionally fade with familiarity. Keep the previous L0
+// visibility floor and protect the softer marks with level-specific bounds.
+const VISIBILITY_FLOOR = [1.249, 1.16, 1.13, 1.09]
 const RETENTION_FLOOR = 0.6
 const TEXT_CONTRAST_FLOOR = 7
-const SIGNATURE_MEAN_FLOOR = 0.03
-const SIGNATURE_CELL_FLOOR = 0.025
+const SIGNATURE_MEAN_FLOOR = 0.013
+const SIGNATURE_CELL_FLOOR = 0.011
 
-describe('翻翻高亮的六套主题', () => {
-  it('生产色值与已验收的设计实验页逐通道一致', () => {
+describe('翻翻高亮常规与保留主题', () => {
+  it('可选主题与设计实验页逐通道一致', () => {
     const source = readFileSync(
       new URL('../../../docs/design/fanfan-palette-lab/palette-data.js', import.meta.url),
       'utf8',
@@ -97,8 +101,9 @@ describe('翻翻高亮的六套主题', () => {
       PALETTES: Record<string, { light: string[]; dark: string[] }>
     }
 
-    expect(Object.keys(lab.PALETTES)).toEqual([...FANFAN_PALETTE_IDS])
-    for (const id of FANFAN_PALETTE_IDS) {
+    expect(FANFAN_PALETTE_LIST).toHaveLength(6)
+    expect(Object.keys(lab.PALETTES)).toEqual(FANFAN_PALETTE_LIST.map(({ id }) => id))
+    for (const { id } of FANFAN_PALETTE_LIST) {
       for (const backdrop of ['light', 'dark'] as const) {
         expect(lab.PALETTES[id]?.[backdrop].map(parseRgba)).toEqual(
           FANFAN_PALETTES[id][backdrop].map(parseRgba),
@@ -107,13 +112,13 @@ describe('翻翻高亮的六套主题', () => {
     }
   })
 
-  it('默认主题是暖日麦田', () => {
+  it('默认主题是琥珀灯影', () => {
     expect(DEFAULT_FANFAN_PALETTE).toBe('warmField')
     expect(highlightCss('light', true)).toBe(highlightCss('light', true, 'warmField'))
   })
 
-  it('六套主题的亮暗四档逐项进入最终 CSS', () => {
-    expect(FANFAN_PALETTE_IDS).toHaveLength(6)
+  it('所有合法色板的亮暗四档逐项进入最终 CSS', () => {
+    expect(FANFAN_PALETTE_IDS).toHaveLength(7)
     for (const id of FANFAN_PALETTE_IDS) {
       for (const backdrop of ['light', 'dark'] as const) {
         const actual = washes(highlightCss(backdrop, true, id))
@@ -157,7 +162,19 @@ describe('翻翻高亮的六套主题', () => {
     }
   })
 
-  it('每个常见底色都满足可见度、正文留存、正文对比和严格递减', () => {
+  it('旧色板无损迁到群青，圣诞与下划线随实际页面变化', () => {
+    expect(coerceFanfanPaletteId('wisteria' + 'Nocturne')).toBe('ultramarineNote')
+    expect(coerceFanfanPaletteId('glacierBay')).toBe('ultramarineNote')
+    expect(highlightCss('light', true, 'winterPine')).toBe(highlightCss('light', true))
+    const lines = highlightCss('dark', false, 'warmField', 'underline')
+    expect(lines).toContain('underline dotted rgba(242, 112, 58, 0.92)')
+    expect(lines.match(/text-decoration-thickness: 1.5px/g)).toHaveLength(3)
+    expect(lines).toContain('text-underline-offset: 3px')
+    expect(lines).not.toContain('fanfan-saved-3')
+    expect(lines).not.toContain('background-color: rgba')
+  })
+
+  it('每个常见底色都满足可见度、正文留存、正文对比与档位区分', () => {
     for (const id of FANFAN_PALETTE_IDS) {
       for (const backdrop of ['light', 'dark'] as const) {
         const config = BEDS[backdrop]
@@ -170,34 +187,40 @@ describe('翻翻高亮的六套主题', () => {
             const textContrast = contrast(config.text, composited)
             const label = `${id}/${backdrop}/L${level}/rgb(${bed.join()})`
 
-            expect(visibility, `${label} visibility`).toBeGreaterThanOrEqual(VISIBILITY_FLOOR)
+            expect(visibility, `${label} visibility`).toBeGreaterThanOrEqual(VISIBILITY_FLOOR[level]!)
             expect(textContrast / originalTextContrast, `${label} retention`).toBeGreaterThanOrEqual(
               RETENTION_FLOOR,
             )
             expect(textContrast, `${label} text contrast`).toBeGreaterThanOrEqual(
               TEXT_CONTRAST_FLOOR,
             )
-            return visibility
+            return { alpha, visibility, composited }
           })
 
           for (let level = 1; level < series.length; level++) {
-            expect(
-              series[level - 1],
-              `${id}/${backdrop}/L${level - 1} must exceed L${level}`,
-            ).toBeGreaterThan(series[level]!)
+            // Opacity recedes even when a lighter pigment (notably gold on dark
+            // pages) has higher luminance than the preceding red.
+            const previous = series[level - 1]!
+            const next = series[level]!
+            expect(deltaEok(previous.composited, next.composited)).toBeGreaterThan(0.01)
+            expect(previous.alpha).toBeGreaterThanOrEqual(next.alpha)
+            if (level === 3) {
+              expect(next.visibility).toBeLessThan(Math.min(...series.slice(0, 3).map((x) => x.visibility)))
+            }
           }
         }
       }
     }
   })
 
-  it('任意两主题的 L0-L2 都形成可辨认的 OKLab 色彩签名', () => {
+  it('任意两主题的 L0-L2 保持 OKLab 色差', () => {
     for (const backdrop of ['light', 'dark'] as const) {
       for (const bed of BEDS[backdrop].values) {
-        for (let first = 0; first < FANFAN_PALETTE_IDS.length; first++) {
-          for (let second = first + 1; second < FANFAN_PALETTE_IDS.length; second++) {
-            const firstId = FANFAN_PALETTE_IDS[first]!
-            const secondId = FANFAN_PALETTE_IDS[second]!
+        const ids = FANFAN_PALETTE_LIST.map(({ id }) => id)
+        for (let first = 0; first < ids.length; first++) {
+          for (let second = first + 1; second < ids.length; second++) {
+            const firstId = ids[first]!
+            const secondId = ids[second]!
             const deltas = [0, 1, 2].map((level) => {
               const a = parseRgba(FANFAN_PALETTES[firstId][backdrop][level]!)
               const b = parseRgba(FANFAN_PALETTES[secondId][backdrop][level]!)

@@ -63,6 +63,15 @@ const clientAudioCache = new Map<string, DecodedCacheEntry>()
 
 let cachedVoice: SpeechSynthesisVoice | null | undefined
 let playbackGeneration = 0
+let playbackListener: ((playing: boolean) => void) | undefined
+
+// A cancelled request can finish after a new card starts speaking.
+function notifyPlayback(generation: number, playing: boolean) {
+  if (generation !== playbackGeneration) return
+  playbackListener?.(playing)
+  if (!playing) playbackListener = undefined
+}
+
 let activeAudioStop: (() => void) | null = null
 let sharedAudioContext: AudioContext | null = null
 
@@ -194,6 +203,7 @@ function stopActiveOutputs(): void {
 export function stopSpeaking(): void {
   playbackGeneration += 1
   stopActiveOutputs()
+  notifyPlayback(playbackGeneration, false)
 }
 
 function readClientCache(key: string): DecodedCacheEntry | null {
@@ -319,6 +329,7 @@ async function playWithWebAudio(
 
   activeAudioStop = stop
   source.onended = () => {
+    notifyPlayback(generation, false)
     if (activeAudioStop === stop) activeAudioStop = null
     try {
       source.disconnect()
@@ -328,6 +339,7 @@ async function playWithWebAudio(
     }
   }
   source.start(0)
+  notifyPlayback(generation, true)
   return true
 }
 
@@ -347,6 +359,7 @@ async function playWithHtmlAudio(
   }
 
   let cleaned = false
+  let playing = false
   const cleanup = () => {
     if (cleaned) return
     cleaned = true
@@ -370,10 +383,12 @@ async function playWithHtmlAudio(
 
   activeAudioStop = cleanup
   audio.onended = () => {
+    notifyPlayback(generation, false)
     if (activeAudioStop === cleanup) activeAudioStop = null
     cleanup()
   }
   audio.onerror = () => {
+    if (playing) notifyPlayback(generation, false)
     if (activeAudioStop === cleanup) activeAudioStop = null
     cleanup()
   }
@@ -384,6 +399,8 @@ async function playWithHtmlAudio(
       cleanup()
       return true
     }
+    playing = !cleaned
+    if (playing) notifyPlayback(generation, true)
     return true
   } catch {
     if (activeAudioStop === cleanup) activeAudioStop = null
@@ -421,7 +438,10 @@ async function playAudioBytes(
 }
 
 function speakWithSynthesis(text: string, rate: number): void {
-  if (!canUseSynthesis()) return
+  if (!canUseSynthesis()) {
+    notifyPlayback(playbackGeneration, false)
+    return
+  }
   speechSynthesis.cancel()
 
   const utterance = new SpeechSynthesisUtterance(text)
@@ -430,6 +450,9 @@ function speakWithSynthesis(text: string, rate: number): void {
   utterance.volume = 1
   const voice = pickEnglishVoice()
   if (voice) utterance.voice = voice
+  const generation = playbackGeneration
+  utterance.onstart = () => notifyPlayback(generation, true)
+  utterance.onend = utterance.onerror = () => notifyPlayback(generation, false)
   speechSynthesis.speak(utterance)
 }
 
@@ -469,13 +492,14 @@ async function playDictionaryAudioOrFallback(
   speakWithSynthesis(originalText, rate ?? DEFAULT_SYNTHESIS_RATE)
 }
 
-export function speak(text: string, rate?: number): void {
+export function speak(text: string, rate?: number, onPlayback?: (playing: boolean) => void): void {
   const trimmed = text.trim()
   if (!trimmed || !canSpeak()) return
 
-  const generation = ++playbackGeneration
-  stopActiveOutputs()
+  stopSpeaking()
+  const generation = playbackGeneration
 
+  playbackListener = onPlayback
   const dictText = normalizeDictionaryAudioText(trimmed)
   if (!dictText) {
     speakWithSynthesis(trimmed, rate ?? DEFAULT_SYNTHESIS_RATE)

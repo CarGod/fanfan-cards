@@ -1,280 +1,346 @@
-/*
- * 翻翻词卡 — Design Tokens
- *
- * The single source of truth for colour, type, space, radius and elevation.
- * Every surface reads from here: the extension pages, and — via a string
- * import — the shadow root the reading card lives in.
- *
- * Three things make this file load-bearing rather than decorative:
- *
- * 1. It declares on `:root, :host`. A shadow root cannot see the page's
- *    `:root`, so a token file that only targets `:root` would silently fail for
- *    the one surface that matters most: the card floating over an article.
- * 2. Every pair below is verified against WCAG AA with a script (4.5:1 body,
- *    3:1 de-emphasised text and UI elements). 42/42 pass. The values are not
- *    eyeballed — `--border-strong` was darkened from #d3d3dc purely to clear
- *    its threshold.
- * 3. It encodes the one rule that a bright orange brand colour forces:
- *    **the primary is a fill, never a text colour, and never a hairline.**
- *    See the block above `--primary` for the numbers.
- *
- * Naming: `--ff-*` for raw palette values, semantic aliases without the prefix
- * for everyday use. Components reach for the semantic names, so a palette
- * change never means a component change.
- */
-
+/* 灯下书页 · extension pages and isolated reading surfaces */
 :root,
 :host {
-  /* ---------------------------------------------------------------- brand */
+  --ff-mark-flame: #FF6A3D;
+  --ff-mark-fold: #FFC6AE;
+  --ff-mark-line: #FFF0E6;
 
-  /*
-   * Flame orange, not green, blue or violet.
-   *
-   * The four products this sits beside on the shelf are Notion (nearly
-   * colourless), Duolingo (green), Linear (violet) and Perplexity (teal).
-   * Orange is the empty slot. It is also the colour of paper under a lamp,
-   * which is the right temperature for a product whose whole gesture is
-   * "turn this over and look".
-   */
-  --ff-flame-50: #fff1eb;
-  --ff-flame-100: #ffe0d3;
-  --ff-flame-200: #ffc6ae;
-  --ff-flame-300: #ff9b75;
-  --ff-flame-350: #ff8a5e;
-  --ff-flame-400: #ff7c50;
-  --ff-flame-500: #ff6a3d;
-  --ff-flame-600: #e85426;
-  --ff-flame-700: #c6431a;
-  --ff-flame-900: #7c2a0e;
-  --ff-flame-950: #2a1710;
+  --ff-ember-50: #FDF6EE;
+  --ff-ember-100: #FBECE0;
+  --ff-ember-150: #F7DEC9;
+  --ff-ember-200: #F2C4A2;
+  --ff-ember-300: #EC9A6C;
+  --ff-ember-400: #F26B3A;
+  --ff-ember-500: #DC4C1E;
+  --ff-ember-550: #D44418;
+  --ff-ember-600: #C64116;
+  --ff-ember-700: #B83A14;
+  --ff-ember-900: #6E230C;
+  --ff-ember-950: #291610;
 
-  /*
-   * Violet is deliberately *not* the brand colour: it marks the sentence the AI
-   * produced — but only **inside our own surfaces**（词卡、词库、学习面板）。
-   *
-   * 网页上不用它。读者的页面上，凡是我们加进去的东西——译文、翻翻模式的高亮——
-   * 一律是品牌橙：在别人的文章里，「这是这个扩展加的」比「这句话是谁写的」
-   * 更需要被一眼认出来，而后者是打开卡片之后的事。
-   *
-   * 所以是两条规则，不是一条：橙色标「我们的东西」，紫色在我们自己的界面里
-   * 标「模型写的那一段」。
-   */
-  --ff-violet-100: #f1eefb;
-  --ff-violet-500: #5b45b0;
-  --ff-violet-300: #a48bf5;
-  --ff-violet-900: #1c1930;
+  --ff-paper-0: #FFFFFF;
+  --ff-paper-25: #FAF8F5;
+  --ff-paper-50: #F8F6F2;
+  --ff-paper-100: #F3EFE9;
+  --ff-paper-150: #ECE6DE;
+  --ff-paper-200: #E4DDD3;
+  --ff-paper-300: #CFC7BC;
 
-  /*
-   * Cool ink against the warm brand. That tension is where the "premium" read
-   * comes from — a warm neutral would let the orange sink into the page
-   * instead of sitting on top of it.
-   */
-  --ff-ink-0: #ffffff;
-  --ff-ink-25: #f7f7f9;
-  --ff-ink-50: #efeff3;
-  --ff-ink-100: #e2e2e9;
-  --ff-ink-200: #c9c9d4;
-  --ff-ink-300: #878d99;
-  --ff-ink-500: #565b66;
-  --ff-ink-700: #3a4049;
-  --ff-ink-750: #2a2f39;
-  --ff-ink-800: #1d212a;
-  --ff-ink-850: #161920;
-  --ff-ink-900: #14161a;
-  --ff-ink-950: #0e1014;
+  --ff-ink-900: #191715;
+  --ff-ink-700: #3D3833;
+  --ff-ink-500: #5C564E;
+  --ff-ink-400: #6E675E;
+  --ff-ink-300: #8F887E;
 
-  --ff-teal-500: #0c7d6f;
-  --ff-teal-400: #3dd9be;
-  --ff-teal-950: #0d2b28;
-  /* Pushed to deep amber on purpose: a bright yellow-orange sits too close to
-     the brand, and a user must never wonder whether a colour means "ours" or
-     "something is wrong". */
-  --ff-amber-500: #9a5b00;
-  --ff-amber-400: #e8a33d;
-  /* Cooler and deeper than a default red, to hold its distance from flame. */
-  --ff-red-500: #ce2c31;
-  --ff-red-400: #f27178;
-  --ff-red-950: #33191b;
-  --ff-blue-500: #3b5bc0;
-  --ff-blue-400: #7fa8f0;
+  --ff-obsidian-950: #131211;
+  --ff-obsidian-900: #171513;
+  --ff-obsidian-850: #1B1917;
+  --ff-obsidian-800: #23201D;
+  --ff-obsidian-750: #2C2824;
+  --ff-obsidian-700: #3B3630;
 
-  /* Text tones for ink surfaces — shared by dark mode and review's focus mode,
-     so the two can never drift apart. */
-  --ff-on-ink: #f2f0ee;
-  --ff-on-ink-soft: #a9aeb6;
-  --ff-on-ink-faint: #7b818a;
+  --ff-sand-50: #F2EDE6;
+  --ff-sand-200: #C7BFB5;
+  --ff-sand-400: #ACA49A;
+  --ff-sand-500: #8C847A;
+  --ff-sand-600: #6B645C;
 
-  /* ------------------------------------------------------------- semantic */
+  --ff-celadon-600: #0F7668;
+  --ff-celadon-400: #42D3BA;
+  --ff-celadon-soft: #ECF7F4;
+  --ff-celadon-dark: rgba(66, 211, 186, 0.13);
 
-  --bg: var(--ff-ink-25);
-  --surface: var(--ff-ink-0);
-  --surface-soft: var(--ff-ink-50);
-  --border: var(--ff-ink-100);
-  --border-strong: var(--ff-ink-200);
+  --ff-ochre-600: #9A5800;
+  --ff-ochre-400: #F0A944;
+  --ff-ochre-soft: #FDF4E7;
+  --ff-ochre-dark: rgba(240, 169, 68, 0.14);
+
+  --ff-terracotta-600: #C4322B;
+  --ff-terracotta-400: #F47872;
+  --ff-terracotta-soft: #FCEEEB;
+  --ff-terracotta-dark: rgba(244, 120, 114, 0.14);
+
+  --ff-ultramarine-600: #2F56B0;
+  --ff-ultramarine-400: #7CA6F5;
+  --ff-ultramarine-soft: #EEF2FB;
+  --ff-ultramarine-dark: rgba(124, 166, 245, 0.14);
+
+  --bg: var(--ff-paper-50);
+  --bg-canvas: #EFECE6;
+  --surface: var(--ff-paper-0);
+  --surface-raised: var(--ff-paper-0);
+  --surface-soft: var(--ff-paper-100);
+  --surface-hover: var(--ff-paper-150);
+  --border: var(--ff-paper-200);
+  --border-strong: var(--ff-paper-300);
 
   --text: var(--ff-ink-900);
   --text-soft: var(--ff-ink-500);
+  --text-muted: var(--ff-ink-400);
   --text-faint: var(--ff-ink-300);
 
-  /*
-   * The three-way split a bright orange forces, measured on white:
-   *   --primary       #ff6a3d  2.85:1  fill only — fails as text, fails as a hairline
-   *   --primary-line  #e85426  3.67:1  strokes, icons, borders (UI elements need 3:1)
-   *   --primary-ink   #c6431a  4.98:1  the brand colour when it has to be text
-   *
-   * `--primary-text` is white, at 2.85:1 — a deliberate exception, decided by the
-   * product owner and recorded rather than hidden.
-   *
-   * The alternatives were measured and rejected on how they look:
-   *   - dark ink on the fill scores 6.37:1, but black-on-orange is the
-   *     international hazard palette (roadworks, chemical labels) and reads
-   *     cheap next to prose;
-   *   - deepening the fill until white passes lands at #d14926 (4.50) or
-   *     #c6431a (4.98), which are handsome but noticeably closer to brick, and
-   *     leaving the mark bright while the button went deep made the two read as
-   *     two different oranges.
-   *
-   * `tokens.test.ts` pins this pair at its measured value, so changing the brand
-   * colour surfaces the deviation instead of silently moving it.
-   */
-  --primary: var(--ff-flame-500);
-  --primary-strong: var(--ff-flame-600);
-  --primary-soft: var(--ff-flame-50);
-  --primary-line: var(--ff-flame-600);
-  --primary-ink: var(--ff-flame-700);
-  --primary-text: var(--ff-ink-0);
+  --primary: var(--ff-ember-550);
+  --primary-gradient: linear-gradient(180deg, #D44418 0%, #CE4115 100%);
+  --primary-strong: var(--ff-ember-600);
+  --primary-soft: #FBECE2;
+  --primary-wash: rgba(220, 76, 30, 0.08);
+  --primary-line: #D64B1F;
+  --primary-ink: var(--ff-ember-700);
+  --primary-text: #FFFFFF;
+  --primary-shadow: 0 2px 6px rgba(212, 68, 24, 0.22), inset 0 1px 0 rgba(255, 255, 255, 0.22);
 
-  /** Reserved for AI-authored content. Never used for chrome or actions. */
-  --accent: var(--ff-violet-500);
-  --accent-soft: var(--ff-violet-100);
+  --context-bg: var(--ff-ember-50);
+  --context-line: #E26A3B;
+  --context-border: rgba(226, 106, 59, 0.22);
+  --context-ink: #241D18;
 
-  --success: var(--ff-teal-500);
-  --success-soft: #edf8f5;
-  --warning: var(--ff-amber-500);
-  --danger: var(--ff-red-500);
-  --danger-soft: #fdecec;
+  --success: var(--ff-celadon-600);
+  --success-soft: var(--ff-celadon-soft);
+  --warning: var(--ff-ochre-600);
+  --warning-soft: var(--ff-ochre-soft);
+  --danger: var(--ff-terracotta-600);
+  --danger-soft: var(--ff-terracotta-soft);
+  --info: var(--ff-ultramarine-600);
+  --info-soft: var(--ff-ultramarine-soft);
 
-  /*
-   * Familiarity ladder: red -> amber -> blue -> teal.
-   *
-   * The brand orange is deliberately absent. Orange means "this is the action
-   * to take", and a list of fifty words each wearing a progress colour would
-   * put dozens of them on screen at once — at which point the one button that
-   * matters stops standing out. Status is never the brand colour.
-   */
-  --level-0: var(--ff-red-500);
-  --level-1: var(--ff-amber-500);
-  --level-2: var(--ff-blue-500);
-  --level-3: var(--ff-teal-500);
+  --level-0: var(--ff-terracotta-600);
+  --level-1: var(--ff-ochre-600);
+  --level-2: var(--ff-ultramarine-600);
+  --level-3: var(--ff-celadon-600);
 
-  /* ---------------------------------------------------------------- type */
-
-  /*
-   * PingFang first, because the product must never make a reader wait on a
-   * network font to see the word they are staring at. MiSans and Noto Sans SC
-   * cover Windows and Android; Inter carries Latin.
-   */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI',
-    'PingFang SC', 'MiSans', 'Hiragino Sans GB', 'Source Han Sans SC', 'Noto Sans SC',
-    'Microsoft YaHei', Roboto, Helvetica, Arial, sans-serif;
-  /* Phonetics, review intervals, shortcuts, counts — anything that lines up in
-     a column or risks a missing glyph in IPA. */
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'PingFang SC',
+    'Hiragino Sans GB', 'Noto Sans SC', sans-serif;
+  --font-serif: 'Newsreader', 'Charter', 'Iowan Old Style', 'Georgia', 'Songti SC', serif;
   --font-mono: 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace;
 
+  --radius-xs: 6px;
+  --radius-sm: 9px;
+  --radius: 13px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --radius-pill: 999px;
+  --dogear: 22px;
+
+  --shadow-xs: 0 1px 2px rgba(25, 23, 21, 0.04);
+  --shadow-card: 0 1px 2px rgba(25, 23, 21, 0.05), 0 8px 24px rgba(25, 23, 21, 0.06);
+  --shadow-float: 0 14px 38px rgba(25, 23, 21, 0.14), 0 2px 8px rgba(25, 23, 21, 0.06);
+  --shadow-drawer: -8px 0 36px rgba(25, 23, 21, 0.16), 0 2px 10px rgba(25, 23, 21, 0.08);
+
+  --dur-instant: 100ms;
+  --dur-trigger: 120ms;
+  --dur-fast: 160ms;
+  --dur-card: 180ms;
+  --dur-base: 240ms;
+  --dur-drawer: 320ms;
+  --dur-flip: 380ms;
+  --dur-exit: 150ms;
+
+  --ease-out-quint: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-spring-gentle: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-sheet: cubic-bezier(0.32, 0.72, 0, 1);
+  --ease-standard: cubic-bezier(0.2, 0, 0, 1);
   --text-display: 28px;
-  --text-title: 22px;
-  --text-heading: 17px;
+  --text-title: 21px;
+  --text-heading: 16px;
   --text-body: 14px;
   --text-small: 12.5px;
-  --text-micro: 11px;
-
+  --text-micro: 11.5px;
   --leading-tight: 1.3;
   --leading-normal: 1.6;
   --leading-relaxed: 1.75;
+  --radius-md: var(--radius);
+  --control-edge: #8A8177;
+  --context-star: var(--context-line);
+  --toggle-knob: #FFFFFF;
+  --hero-active: #FDF3EB;
+  color-scheme: light;
+  --motion-instant: var(--dur-instant);
+  --motion-trigger: var(--dur-trigger);
+  --motion-fast: var(--dur-fast);
+  --motion-card: var(--dur-card);
+  --motion-base: var(--dur-base);
+  --motion-drawer: var(--dur-drawer);
+  --motion-flip: var(--dur-flip);
+  --motion-exit: var(--dur-exit);
 
-  --weight-normal: 400;
-  --weight-medium: 500;
-  --weight-semibold: 600;
-  --weight-bold: 700;
+  --night-bg: var(--ff-obsidian-950);
+  --night-bg-canvas: #0D0C0B;
+  --night-surface: var(--ff-obsidian-850);
+  --night-surface-raised: var(--ff-obsidian-800);
+  --night-surface-soft: #221F1C;
+  --night-surface-hover: #2B2723;
+  --night-border: var(--ff-obsidian-750);
+  --night-border-strong: var(--ff-obsidian-700);
 
-  /* --------------------------------------------------------------- space */
+  --night-text: var(--ff-sand-50);
+  --night-text-soft: var(--ff-sand-400);
+  --night-text-muted: var(--ff-sand-500);
+  --night-text-faint: var(--ff-sand-600);
 
-  --space-1: 4px;
-  --space-2: 8px;
-  --space-3: 12px;
-  --space-4: 16px;
-  --space-5: 20px;
-  --space-6: 24px;
-  --space-8: 32px;
+  --night-primary: var(--ff-ember-400);
+  --night-primary-gradient: linear-gradient(180deg, #F57545 0%, #E85E2C 100%);
+  --night-primary-strong: #FF8254;
+  --night-primary-soft: rgba(242, 107, 58, 0.15);
+  --night-primary-wash: rgba(242, 107, 58, 0.09);
+  --night-primary-line: #F26B3A;
+  --night-primary-ink: #FF946B;
+  --night-primary-text: #161311;
+  --night-primary-shadow: 0 2px 10px rgba(242, 107, 58, 0.25), inset 0 1px 0 rgba(255, 255, 255, 0.26);
 
-  --radius-sm: 8px;
-  --radius: 12px;
-  --radius-lg: 16px;
-  --radius-pill: 999px;
-  /* The mark's folded corner, reusable as a shape: 45°, always. */
-  --dogear: 20px;
+  --night-context-bg: rgba(242, 107, 58, 0.10);
+  --night-context-line: #F26B3A;
+  --night-context-border: rgba(242, 107, 58, 0.24);
+  --night-context-ink: #F5EFE8;
 
-  /*
-   * Two elevations, not five. A reading tool that stacks shadows starts to look
-   * like a dashboard; the card floating over someone else's article is the only
-   * thing that should read as "above the page".
-   */
-  --shadow-card: 0 1px 2px rgba(14, 16, 20, 0.05), 0 8px 28px rgba(14, 16, 20, 0.07);
-  --shadow-float: 0 12px 40px rgba(14, 16, 20, 0.18), 0 2px 8px rgba(14, 16, 20, 0.08);
+  --night-success: var(--ff-celadon-400);
+  --night-success-soft: var(--ff-celadon-dark);
+  --night-warning: var(--ff-ochre-400);
+  --night-warning-soft: var(--ff-ochre-dark);
+  --night-danger: var(--ff-terracotta-400);
+  --night-danger-soft: var(--ff-terracotta-dark);
+  --night-info: var(--ff-ultramarine-400);
+  --night-info-soft: var(--ff-ultramarine-dark);
 
-  --motion-fast: 120ms;
-  --motion-normal: 180ms;
-  /* The one animation the brand owes the user: a card that actually turns. */
-  --motion-flip: 320ms;
-  --motion-ease: cubic-bezier(0.2, 0.8, 0.3, 1);
+  --night-level-0: var(--ff-terracotta-400);
+  --night-level-1: var(--ff-ochre-400);
+  --night-level-2: var(--ff-ultramarine-400);
+  --night-level-3: var(--ff-celadon-400);
 
-  color-scheme: light dark;
+  --night-shadow-xs: 0 1px 2px rgba(0, 0, 0, 0.35);
+  --night-shadow-card: 0 1px 2px rgba(0, 0, 0, 0.45), 0 10px 28px rgba(0, 0, 0, 0.38);
+  --night-shadow-float: 0 16px 44px rgba(0, 0, 0, 0.58), 0 2px 10px rgba(0, 0, 0, 0.4);
+  --night-shadow-drawer: -10px 0 42px rgba(0, 0, 0, 0.62);
+  --night-control-edge: #83796F;
+  --night-hero-active: rgba(242,107,58,.14);
+  --night-toggle-knob: #191715;
 }
 
-/*
- * Dark is not "the light palette inverted": the flame brightens (a dark surface
- * needs a lighter hue to reach the same contrast), the neutrals stay cool, and
- * the shadows deepen rather than disappear.
- *
- * Note that `--primary-line` and `--primary-ink` converge with `--primary` here.
- * The three-way split exists because orange is weak against *white*; against
- * ink it clears every threshold on its own.
- */
+:root[data-theme="dark"],
+:host([data-theme="dark"]) {
+  --bg: var(--night-bg);
+  --bg-canvas: var(--night-bg-canvas);
+  --surface: var(--night-surface);
+  --surface-raised: var(--night-surface-raised);
+  --surface-soft: var(--night-surface-soft);
+  --surface-hover: var(--night-surface-hover);
+  --border: var(--night-border);
+  --border-strong: var(--night-border-strong);
+  --text: var(--night-text);
+  --text-soft: var(--night-text-soft);
+  --text-muted: var(--night-text-muted);
+  --text-faint: var(--night-text-faint);
+  --primary: var(--night-primary);
+  --primary-gradient: var(--night-primary-gradient);
+  --primary-strong: var(--night-primary-strong);
+  --primary-soft: var(--night-primary-soft);
+  --primary-wash: var(--night-primary-wash);
+  --primary-line: var(--night-primary-line);
+  --primary-ink: var(--night-primary-ink);
+  --primary-text: var(--night-primary-text);
+  --primary-shadow: var(--night-primary-shadow);
+  --context-bg: var(--night-context-bg);
+  --context-line: var(--night-context-line);
+  --context-border: var(--night-context-border);
+  --context-ink: var(--night-context-ink);
+  --success: var(--night-success);
+  --success-soft: var(--night-success-soft);
+  --warning: var(--night-warning);
+  --warning-soft: var(--night-warning-soft);
+  --danger: var(--night-danger);
+  --danger-soft: var(--night-danger-soft);
+  --info: var(--night-info);
+  --info-soft: var(--night-info-soft);
+  --level-0: var(--night-level-0);
+  --level-1: var(--night-level-1);
+  --level-2: var(--night-level-2);
+  --level-3: var(--night-level-3);
+  --shadow-xs: var(--night-shadow-xs);
+  --shadow-card: var(--night-shadow-card);
+  --shadow-float: var(--night-shadow-float);
+  --shadow-drawer: var(--night-shadow-drawer);
+  --control-edge: var(--night-control-edge);
+  --hero-active: var(--night-hero-active);
+  --toggle-knob: var(--night-toggle-knob);
+  color-scheme: dark;
+}
+
 @media (prefers-color-scheme: dark) {
-  :root,
-  :host {
-    --bg: var(--ff-ink-950);
-    --surface: var(--ff-ink-850);
-    --surface-soft: var(--ff-ink-800);
-    --border: var(--ff-ink-750);
-    --border-strong: var(--ff-ink-700);
-
-    --text: var(--ff-on-ink);
-    --text-soft: var(--ff-on-ink-soft);
-    --text-faint: var(--ff-on-ink-faint);
-
-    --primary: var(--ff-flame-400);
-    --primary-strong: var(--ff-flame-300);
-    --primary-soft: var(--ff-flame-950);
-    --primary-line: var(--ff-flame-400);
-    --primary-ink: var(--ff-flame-350);
-    --primary-text: var(--ff-ink-0);
-
-    --accent: var(--ff-violet-300);
-    --accent-soft: var(--ff-violet-900);
-
-    --success: var(--ff-teal-400);
-    --success-soft: var(--ff-teal-950);
-    --warning: var(--ff-amber-400);
-    --danger: var(--ff-red-400);
-    --danger-soft: var(--ff-red-950);
-
-    --level-0: var(--ff-red-400);
-    --level-1: var(--ff-amber-400);
-    --level-2: var(--ff-blue-400);
-    --level-3: var(--ff-teal-400);
-
-    --shadow-card: 0 1px 2px rgba(0, 0, 0, 0.4), 0 8px 28px rgba(0, 0, 0, 0.35);
-    --shadow-float: 0 12px 40px rgba(0, 0, 0, 0.55), 0 2px 8px rgba(0, 0, 0, 0.35);
+  :root:not([data-theme]),
+  :host(:not([data-theme])) {
+    --bg: var(--night-bg);
+    --bg-canvas: var(--night-bg-canvas);
+    --surface: var(--night-surface);
+    --surface-raised: var(--night-surface-raised);
+    --surface-soft: var(--night-surface-soft);
+    --surface-hover: var(--night-surface-hover);
+    --border: var(--night-border);
+    --border-strong: var(--night-border-strong);
+    --text: var(--night-text);
+    --text-soft: var(--night-text-soft);
+    --text-muted: var(--night-text-muted);
+    --text-faint: var(--night-text-faint);
+    --primary: var(--night-primary);
+    --primary-gradient: var(--night-primary-gradient);
+    --primary-strong: var(--night-primary-strong);
+    --primary-soft: var(--night-primary-soft);
+    --primary-wash: var(--night-primary-wash);
+    --primary-line: var(--night-primary-line);
+    --primary-ink: var(--night-primary-ink);
+    --primary-text: var(--night-primary-text);
+    --primary-shadow: var(--night-primary-shadow);
+    --context-bg: var(--night-context-bg);
+    --context-line: var(--night-context-line);
+    --context-border: var(--night-context-border);
+    --context-ink: var(--night-context-ink);
+    --success: var(--night-success);
+    --success-soft: var(--night-success-soft);
+    --warning: var(--night-warning);
+    --warning-soft: var(--night-warning-soft);
+    --danger: var(--night-danger);
+    --danger-soft: var(--night-danger-soft);
+    --info: var(--night-info);
+    --info-soft: var(--night-info-soft);
+    --level-0: var(--night-level-0);
+    --level-1: var(--night-level-1);
+    --level-2: var(--night-level-2);
+    --level-3: var(--night-level-3);
+    --shadow-xs: var(--night-shadow-xs);
+    --shadow-card: var(--night-shadow-card);
+    --shadow-float: var(--night-shadow-float);
+    --shadow-drawer: var(--night-shadow-drawer);
+    --control-edge: var(--night-control-edge);
+    --hero-active: var(--night-hero-active);
+    --toggle-knob: var(--night-toggle-knob);
+    color-scheme: dark;
   }
+}
+
+.ff-context-note {
+  position: relative;
+  background: var(--context-bg);
+  border: 1px solid var(--context-border);
+  border-left: 2.5px solid var(--context-line);
+  border-radius: 4px 11px 11px 4px;
+  padding: 10px 13px;
+  color: var(--context-ink);
+  font-size: 13.8px;
+  line-height: 1.62;
+}
+
+:where(button, a, summary, [tabindex], [role="button"], [role="radio"], [role="tab"]) {
+  outline: none;
+}
+
+:where(button, a, summary, [tabindex]):focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  box-shadow: inset 0 0 0 1px var(--primary-line);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    transition-duration: 0ms;
+    animation-iteration-count: 1;
+  }
+  .spinner { animation: spin 1400ms linear infinite !important; }
 }

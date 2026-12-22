@@ -152,7 +152,11 @@ export class PageTranslator {
     return this.state === 'running'
   }
 
-  toggle(options: { range?: 'content' | 'all'; targetLanguage?: string } = {}): void {
+  get completedCount(): number {
+    return this.isRunning() ? this.done : 0
+  }
+
+  toggle(options: { concurrency?: number; range?: 'content' | 'all'; targetLanguage?: string } = {}): void {
     if (this.state === 'running') this.stop()
     else this.start(options)
   }

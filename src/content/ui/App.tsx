@@ -40,6 +40,7 @@ import { decideSelectionAction } from './selectionTrigger.ts'
 import { CardError, CardSkeleton, WordCard, type ExplainMeta } from './WordCard.tsx'
 import { SavedWordCard } from './SavedWordCard.tsx'
 import { InputTranslationIndicator } from './InputTranslationIndicator.tsx'
+import { watchPageBackdrop } from '../highlight/backdrop.ts'
 import { SavedWordHighlighter } from '../highlight/highlighter.ts'
 import { BrandMark } from '@/components/icons.tsx'
 
@@ -187,6 +188,21 @@ export function App({ host }: { host: HTMLElement }) {
    * 而不是等到刷新。
    */
   const fanfanOn = enabled && settings.fanfanMode
+
+  useLayoutEffect(() => {
+    host.dataset.edition = settings.themeEdition
+  }, [host, settings.themeEdition])
+
+  // While highlights are enabled they already measure the actual page backdrop.
+  useEffect(() => {
+    if (!enabled || fanfanOn) return
+    const watcher = watchPageBackdrop((tone) => { host.dataset.pageTone = tone })
+    return () => {
+      watcher.stop()
+      delete host.dataset.pageTone
+    }
+  }, [enabled, fanfanOn, host])
+
   useEffect(() => {
     if (!fanfanOn) {
       highlighter.stop()
@@ -208,6 +224,7 @@ export function App({ host }: { host: HTMLElement }) {
           highlighter.start(entries, {
             showMastered: settingsRef.current.fanfanShowMastered,
             palette: settingsRef.current.fanfanPalette,
+            style: settingsRef.current.fanfanHighlightStyle,
           })
         }
       })
@@ -231,8 +248,9 @@ export function App({ host }: { host: HTMLElement }) {
     highlighter.setOptions({
       showMastered: settings.fanfanShowMastered,
       palette: settings.fanfanPalette,
+      style: settings.fanfanHighlightStyle,
     })
-  }, [fanfanOn, settings.fanfanShowMastered, settings.fanfanPalette])
+  }, [fanfanOn, settings.fanfanShowMastered, settings.fanfanPalette, settings.fanfanHighlightStyle])
 
   /*
    * 点一个标出来的词，把那张卡拿出来。
@@ -798,25 +816,34 @@ export function App({ host }: { host: HTMLElement }) {
 
   // Context menu / keyboard shortcut arriving from the background worker.
   useEffect(() => {
-    const listener = (raw: unknown) => {
+    const listener = (raw: unknown, _sender: chrome.runtime.MessageSender, sendResponse: (response: unknown) => void) => {
       const command = raw as ContentCommand | undefined
       if (command?.type === 'content/explain-selection') {
         const snapshot = readSelection(settings.maxSelectionLength, languages)
         if (snapshot) void explain(snapshot)
       }
       if (command?.type === 'content/dismiss') dismiss()
-      // 弹窗探活用的；有人应就够了，不用回什么。
-      if (command?.type === 'content/ping') return
+      if (command?.type === 'content/ping') {
+        sendResponse({
+          hasVideo: Boolean(document.querySelector('video')),
+          translated: pageTranslator.completedCount,
+          hits: highlighter.hitCount,
+          translating: pageTranslator.isRunning(),
+        })
+        return
+      }
       if (command?.type === 'content/pick-subtitle') {
         document.dispatchEvent(new CustomEvent('fanfan:pick-subtitle'))
       }
       if (command?.type === 'content/toggle-page-translation') {
         injectPageStyles()
         pageTranslator.toggle({
+          concurrency: settings.pageTranslationConcurrency,
           range: settings.pageTranslationRange,
           targetLanguage: settings.targetLanguage,
         })
         const running = pageTranslator.isRunning()
+        sendResponse({ translating: running })
         setToast(running ? t('card.toast.translating_page') : t('card.toast.restored'))
         // Tell the worker, so the popup button can say "还原" instead of
         // offering to translate a page that is already translated.
@@ -831,6 +858,7 @@ export function App({ host }: { host: HTMLElement }) {
   }, [
     settings.maxSelectionLength,
     settings.pageTranslationRange,
+    settings.pageTranslationConcurrency,
     settings.targetLanguage,
     languages,
     explain,
@@ -1005,7 +1033,11 @@ export function App({ host }: { host: HTMLElement }) {
               「能按回车」这件事不写出来没人会去试——而试出来之后，这个手势就再也
               不用鼠标了。
             */}
-            <kbd className="trigger-key">↵</kbd>
+            <kbd className="trigger-key">
+              <svg width="12" height="12" viewBox="0 0 16 16" aria-hidden="true">
+                <path d="M13 3v7H3m3-3-3 3 3 3" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </svg>
+            </kbd>
           </button>
         ) : null}
 
@@ -1015,6 +1047,7 @@ export function App({ host }: { host: HTMLElement }) {
 
         {phase.kind === 'result' ? (
           <WordCard
+            sourceUrl={location.href}
             selection={phase.snapshot.text}
             sentence={phase.snapshot.context.sentence}
             explanation={phase.explanation}
@@ -1182,7 +1215,7 @@ function FloatingLayer({
       { width: window.innerWidth, height: window.innerHeight },
     )
     setPlace((prev) =>
-      prev && prev.top === next.top && prev.left === next.left && prev.maxHeight === next.maxHeight
+      prev && prev.side === next.side && prev.top === next.top && prev.left === next.left && prev.maxHeight === next.maxHeight
         ? prev
         : next,
     )
@@ -1226,6 +1259,7 @@ function FloatingLayer({
     <div
       ref={ref}
       className="layer"
+      data-side={place?.side}
       onPointerDown={startDrag}
       style={
         {

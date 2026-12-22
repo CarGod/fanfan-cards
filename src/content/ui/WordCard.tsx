@@ -1,11 +1,12 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useState, useRef } from 'react'
 import { aiErrorMessage, type AIErrorCode, type WordExplanation } from '@/types/ai.ts'
 import { cefrHint, partOfSpeechLabel, type VocabularyEntry } from '@/types/vocabulary.ts'
 import { speak } from '@/services/speech.ts'
 import { BookmarkIcon, CloseIcon, SpeakerIcon } from '@/components/icons.tsx'
 import { useI18n } from '@/i18n/react.ts'
 import { SenseList } from '@/components/index.tsx'
-import { truncate } from '@/shared/utils.ts'
+import { highlightInSentence } from '@/app/Excerpt.tsx'
+import { safeHostname, truncate } from '@/shared/utils.ts'
 
 export interface ExplainMeta {
   providerId: string
@@ -18,6 +19,7 @@ export interface ExplainMeta {
 }
 
 interface Props {
+  sourceUrl?: string
   selection: string
   sentence: string
   explanation: WordExplanation
@@ -34,6 +36,7 @@ interface Props {
 }
 
 export function WordCard({
+  sourceUrl,
   selection,
   sentence,
   explanation,
@@ -48,17 +51,6 @@ export function WordCard({
   onClose,
 }: Props) {
   const { t } = useI18n()
-  const [spoken, setSpoken] = useState(false)
-  // Hovering the "saved" button reveals the undo, the way a Follow button
-  // becomes Unfollow — one control, no second button competing for attention.
-
-  useEffect(() => {
-    if (autoSpeak && !spoken && explanation.word) {
-      speak(explanation.lemma || explanation.word)
-      setSpoken(true)
-    }
-  }, [autoSpeak, spoken, explanation.word, explanation.lemma])
-
   const highlighted = useMemo(() => highlightInSentence(sentence, selection), [sentence, selection])
 
   /*
@@ -71,7 +63,7 @@ export function WordCard({
   const isSentence = explanation.kind === 'sentence'
 
   return (
-    <div className="card" role="dialog" aria-label={t('card.aria.dialog', { word: explanation.word })}>
+    <div className="card ff-xmas-ribbon-card" role="dialog" aria-label={t('card.aria.dialog', { word: explanation.word })}>
       <header className="card-head">
         <div className="headline">
           <div className="word-row">
@@ -87,9 +79,12 @@ export function WordCard({
             ) : null}
           </div>
           <div className="meta-row">
-            {explanation.phonetic && !isSentence ? (
-              <span className="phonetic">{explanation.phonetic}</span>
-            ) : null}
+            <SpeakButton
+              text={explanation.lemma || explanation.word}
+              title={t('card.action.speak_word')}
+              phonetic={isSentence ? '' : explanation.phonetic}
+              autoSpeak={autoSpeak}
+            />
             {/* 词性走界面语言：头上写 verb、正文写「动词」，是同一个字段的两种说法。 */}
             {explanation.partOfSpeech ? (
               <span className="pos">{partOfSpeechLabel(explanation.partOfSpeech)}</span>
@@ -111,14 +106,9 @@ export function WordCard({
             ) : null}
           </div>
         </div>
-        {/*
-          收藏做成图标，放在朗读左边。
-          它原本是卡片底部一整行的主按钮——那一行的高度，加上「去复习」，
-          正是这张卡在长一点的词上开始出现滚动条的原因。收藏是**一次性**的动作，
-          不值得常驻一整行；而放在右上角，它和朗读、关闭一样，都是「对这张卡做点什么」。
-        */}
         <button
           className="icon-btn"
+          data-level={savedEntry?.review?.level}
           data-saved={!!savedEntry}
           disabled={saving}
           title={savedEntry ? t('card.action.unsave_title') : t('card.action.save_title')}
@@ -127,14 +117,6 @@ export function WordCard({
           onClick={savedEntry ? onRemove : onSave}
         >
           <BookmarkIcon size={16} filled={!!savedEntry} />
-        </button>
-        <button
-          className="icon-btn"
-          title={t('card.action.speak')}
-          aria-label={t('card.action.speak_word')}
-          onClick={() => speak(explanation.lemma || explanation.word)}
-        >
-          <SpeakerIcon size={17} />
         </button>
         <button
           className="icon-btn"
@@ -147,6 +129,7 @@ export function WordCard({
       </header>
 
       <div className="card-body">
+        {explanation.contextMeaning && <ContextNote text={explanation.contextMeaning} />}
         {meta.downgradeReason ? <div className="notice">{meta.downgradeReason}</div> : null}
 
         {/*
@@ -157,41 +140,29 @@ export function WordCard({
         */}
         {explanation.meaning || explanation.senses?.length ? (
           <section className="section">
-            <div className="label">{t('card.section.meaning')}</div>
             <SenseList senses={explanation.senses ?? []} meaning={explanation.meaning} />
           </section>
         ) : null}
 
         {showEnglishDefinition && explanation.englishDefinition ? (
           <section className="section">
-            <div className="label">{t('card.section.english')}</div>
             <div className="muted">{explanation.englishDefinition}</div>
           </section>
         ) : null}
 
-        {explanation.contextMeaning ? (
-          <section className="section">
-            <div className="label">{t('card.section.context')}</div>
-            <div className="context-block body-text">{explanation.contextMeaning}</div>
-          </section>
-        ) : null}
-
         {sentence ? (
-          <section className="section">
-            <div className="label">
-              {t('card.section.source')}
-              <SpeakButton text={sentence} title={t('card.action.speak_sentence')} />
-            </div>
+          <section className="section excerpt" aria-label={t('card.section.source')}>
+            <SpeakButton text={sentence} title={t('card.action.speak_sentence')} />
             <div className="source-quote">{highlighted}</div>
             {explanation.sentenceTranslation ? (
               <div className="sentence-translation">{explanation.sentenceTranslation}</div>
             ) : null}
+            {sourceUrl && <div className="muted source-from">{safeHostname(sourceUrl)}</div>}
           </section>
         ) : null}
 
         {enriching && !isSentence && explanation.examples.length === 0 ? (
           <section className="section">
-            <div className="label">{t('card.section.extras')}</div>
             <div className="thinking">
               <span className="dot" />
               {t('card.state.enriching')}
@@ -203,7 +174,6 @@ export function WordCard({
 
         {!isSentence && explanation.examples.length > 0 ? (
           <section className="section">
-            <div className="label">{t('card.section.examples')}</div>
             <ol className="example-list">
               {explanation.examples.map((item) => (
                 <li key={item.sentence}>
@@ -220,7 +190,6 @@ export function WordCard({
 
         {!isSentence && explanation.synonyms.length > 0 ? (
           <section className="section">
-            <div className="label">{t('card.section.synonyms')}</div>
             <ul className="syn-list">
               {explanation.synonyms.map((synonym) => (
                 <li key={synonym.word}>
@@ -241,37 +210,46 @@ export function WordCard({
  * A sentence is worth hearing, not just reading — intonation and liaison are
  * most of what makes spoken English hard, and neither survives a word list.
  */
-export function SpeakButton({ text, title }: { text: string; title: string }) {
+export function SpeakButton({ text, title, phonetic, autoSpeak }: {
+  text: string
+  title: string
+  phonetic?: string | undefined
+  autoSpeak?: boolean
+}) {
+  const [playing, setPlaying] = useState(false)
+  const spoken = useRef('')
+  useEffect(() => {
+    if (autoSpeak && text && text !== spoken.current) {
+      spoken.current = text
+      speak(text, undefined, setPlaying)
+    }
+  }, [autoSpeak, text])
   return (
-    <button className="label-speak" title={title} aria-label={title} onClick={() => speak(text)}>
-      <SpeakerIcon size={13} />
+    <button className={phonetic === undefined ? 'label-speak' : 'audio-pill'}
+      title={title} aria-label={title} data-playing={playing}
+      onClick={() => speak(text, undefined, setPlaying)}>
+      <SpeakerIcon size={14} />
+      {phonetic}
     </button>
   )
 }
 
-/**
- * Marks the selected text inside the source sentence so the eye lands on it.
- *
- * 翻翻模式的卡片也要画同一段（当初收藏时的那句原文），所以导出来共用——
- * 复制一份的结局是两处的截断长度、大小写匹配慢慢走散，而这种走散没人会发现。
- */
-export function highlightInSentence(sentence: string, selection: string) {
-  const text = truncate(sentence, 400)
-  const index = selection ? text.toLowerCase().indexOf(selection.toLowerCase()) : -1
-  if (index === -1) return text
+export function ContextNote({ text, saved }: { text: string; saved?: boolean }) {
+  const { t } = useI18n()
   return (
-    <>
-      {text.slice(0, index)}
-      <mark>{text.slice(index, index + selection.length)}</mark>
-      {text.slice(index + selection.length)}
-    </>
+    <section className="section ff-context-note">
+      <svg aria-hidden="true" width="11" height="11" viewBox="0 0 12 12" fill="currentColor">
+        <path d="M6 0Q7 5 12 6Q7 7 6 12Q5 7 0 6Q5 5 6 0Z" />
+      </svg>
+      {saved && <strong>{t('study.past')} · </strong>}{text}
+    </section>
   )
 }
 
 export function CardSkeleton({ word, onClose }: { word: string; onClose: () => void }) {
   const { t } = useI18n()
   return (
-    <div className="card" role="status" aria-live="polite">
+    <div className="card ff-xmas-ribbon-card" role="status" aria-live="polite">
       <header className="card-head">
         <div className="headline">
           <div className="word">{word}</div>
@@ -321,7 +299,7 @@ export function CardError({
 }) {
   const { t } = useI18n()
   return (
-    <div className="card" role="alert">
+    <div className="card ff-xmas-ribbon-card" role="alert">
       <header className="card-head">
         <div className="headline">
           <div className="word">{word}</div>

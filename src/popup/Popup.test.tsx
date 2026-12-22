@@ -1,20 +1,17 @@
 // @vitest-environment jsdom
+import { readFileSync } from 'node:fs'
 import { act } from 'react'
 import { createRoot, type Root } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_SETTINGS } from '@/types/settings.ts'
+import { createMemoryAdapter, setStorageAdapter } from '@/storage/area.ts'
+import { getSettings, saveSettings } from '@/storage/repositories/settingsRepo.ts'
+import { isChristmasSeason } from '@/shared/theme.ts'
 import { setLanguage } from '@/i18n/index.ts'
 
 ;(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true
 
 vi.mock('@/configuration/state.ts', () => ({
   getConfigState: vi.fn(async () => ({ setupComplete: true, mode: 'browser' })),
-}))
-
-vi.mock('@/components/hooks.ts', () => ({
-  useEntries: () => ({ entries: [], loading: false }),
-  useActivity: () => ({}),
-  useSettings: () => ({ settings: DEFAULT_SETTINGS, update: vi.fn(async () => undefined) }),
 }))
 
 const { Popup } = await import('./Popup.tsx')
@@ -27,6 +24,7 @@ function setupChrome(options: {
   shortcut?: string
   pingFails?: boolean
   tabId?: number | null
+  live?: boolean
 }) {
   const host = 'naruto.my'
   const sessionKey = `ara:translateHost:${host}`
@@ -37,7 +35,7 @@ function setupChrome(options: {
 
   ;(globalThis as unknown as { chrome: unknown }).chrome = {
     runtime: {
-      getManifest: () => ({ version: '2.6.7' }),
+      getManifest: () => ({ version: '3.0.0' }),
       openOptionsPage: vi.fn(async () => undefined),
       getURL: (path: string) => `chrome-extension://test/${path}`,
     },
@@ -48,8 +46,11 @@ function setupChrome(options: {
     },
     tabs: {
       query: vi.fn(async () => (tab ? [tab] : [])),
-      sendMessage: vi.fn(async () => {
+      sendMessage: vi.fn(async (_id: number, message: { type: string }) => {
         if (options.pingFails) throw new Error('Receiving end does not exist')
+        if (options.live) return message.type === 'content/ping'
+          ? { translating: true, translated: 4, hasVideo: true, hits: 3 }
+          : { translating: false }
         return undefined
       }),
       create: vi.fn(async () => undefined),
@@ -76,6 +77,8 @@ async function renderPopup() {
 
 beforeEach(() => {
   setLanguage('zh-CN')
+  setStorageAdapter(createMemoryAdapter())
+  document.documentElement.dataset.edition = 'default'
   container = document.createElement('div')
   document.body.append(container)
   root = createRoot(container)
@@ -84,46 +87,74 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount())
   container.remove()
+  setStorageAdapter(null)
+  vi.useRealTimers()
 })
 
-describe('Popup 翻译整页按钮状态', () => {
-  it('未开启整页翻译时与下方普通按钮保持一致（浅灰中性态，不高亮）', async () => {
+const button = (selector: string) => container.querySelector<HTMLButtonElement>(selector)!
+
+describe('Popup controls', () => {
+  it('fits a 344px column with no scrolling or hidden root overflow', () => {
+    const styles = readFileSync('src/popup/popup.css', 'utf8')
+    const shell = styles.match(/\.popup\s*\{([^}]+)\}/)?.[1]
+    expect(shell).toContain('width: 344px')
+    expect(shell).not.toContain('overflow')
+    expect(styles).toMatch(/\.ff-xmas-update-banner \{\s+height: 36px/)
+    expect(styles).toMatch(/\.popup-hero\[data-active="true"\] \{\s+background: var\(--hero-active\)/)
+  })
+
+  it('keeps the inactive hero neutral with one solid review action', async () => {
     setupChrome({ translating: false, shortcut: '⌥A' })
     await renderPopup()
-
-    const buttons = [...container.querySelectorAll<HTMLButtonElement>('.popup-actions button')]
-    const [translateBtn, reviewBtn, vocabBtn, subtitleBtn] = buttons
-
-    expect(translateBtn!.textContent).toContain('翻译整页')
-    expect(translateBtn!.className).toBe('btn')
-    expect(translateBtn!.classList.contains('btn-primary')).toBe(false)
-    expect(translateBtn!.getAttribute('aria-pressed')).toBe('false')
-    expect(translateBtn!.disabled).toBe(false)
-    expect(translateBtn!.querySelector('.key-hint')?.textContent).toBe('⌥A')
-
-    // 与下方普通按钮共享同一中性样式类
-    expect(reviewBtn!.className).toBe('btn')
-    expect(vocabBtn!.className).toBe('btn')
-    expect(subtitleBtn!.className).toBe('btn')
+    const hero = button('.popup-translate')
+    expect(hero.textContent).toContain('翻译整页')
+    expect(hero.getAttribute('aria-pressed')).toBe('false')
+    expect(hero.disabled).toBe(false)
+    expect(hero.querySelector('.key-hint')?.textContent).toBe('⌥A')
+    expect(container.querySelector('.popup-hero[data-active=true], .popup-modes, select')).toBeNull()
+    expect([...container.querySelectorAll('.btn-primary')]).toEqual([button('.popup-pulse .btn-primary')])
   })
 
-  it('已开启整页翻译时切换为品牌橙色高亮（btn-primary）且标记 aria-pressed=true', async () => {
-    setupChrome({ translating: true, shortcut: '⌥A' })
+  it('shows the live page status, supports translation mode changes and restores in place', async () => {
+    setupChrome({ translating: false, live: true })
+    await saveSettings({ fanfanMode: true })
     await renderPopup()
-
-    const translateBtn = container.querySelector<HTMLButtonElement>('.popup-actions button')!
-    expect(translateBtn.textContent).toContain('还原原文')
-    expect(translateBtn.className).toBe('btn btn-primary')
-    expect(translateBtn.getAttribute('aria-pressed')).toBe('true')
-    expect(translateBtn.disabled).toBe(false)
+    expect(button('.popup-translate').getAttribute('aria-pressed')).toBe('true')
+    expect(container.querySelector('.popup-hero[data-active=true]')?.textContent).toContain('已译 4 段')
+    expect(container.querySelector('.popup-group')?.textContent).toContain('翻译视频字幕')
+    expect(container.querySelector('.popup-hits')?.textContent).toContain('本页 3 词')
+    await act(async () => button('.popup-modes [role=tab]:last-child').click())
+    expect((await getSettings()).translationMode).toBe('translationOnly')
+    await act(async () => button('.popup-modes .btn').click())
+    expect(button('.popup-translate').getAttribute('aria-pressed')).toBe('false')
+    expect(container.querySelector('.popup-modes')).toBeNull()
   })
 
-  it('页面尚未注入内容脚本（需要刷新）时按钮处于禁用态且不高亮', async () => {
-    setupChrome({ translating: false, pingFails: true })
+  it('disables translation without an injected script', async () => {
+    setupChrome({ translating: true, pingFails: true })
     await renderPopup()
-
-    const translateBtn = container.querySelector<HTMLButtonElement>('.popup-actions button')!
-    expect(translateBtn.className).toBe('btn')
-    expect(translateBtn.disabled).toBe(true)
+    expect(button('.popup-translate').disabled).toBe(true)
+    expect(button('.popup-translate').getAttribute('aria-pressed')).toBe('false')
   })
+
+  it('persists an explicit choice outside the season and reflects changes from Options', async () => {
+    vi.useFakeTimers({ now: new Date(2026, 6, 25) })
+    setupChrome({ translating: false })
+    await renderPopup()
+    expect(container.querySelector('.popup-prompt[data-open=true]')).toBeNull()
+    await act(async () => button('.ff-xmas-switch-pill').click())
+    expect(document.documentElement.dataset.edition).toBe('christmas')
+    expect(await getSettings()).toMatchObject({ themeEdition: 'christmas', christmasPromptDismissed: true })
+    await act(async () => button('.ff-xmas-switch-pill').click())
+    expect(await getSettings()).toMatchObject({ themeEdition: 'default', christmasPromptDismissed: true })
+    await act(async () => { await saveSettings({ themeEdition: 'christmas' }) })
+    expect(button('.ff-xmas-switch-pill').getAttribute('aria-pressed')).toBe('true')
+  })
+
+  it.each([[11, 14, false], [11, 15, true], [11, 31, true], [0, 1, true], [0, 5, true], [0, 6, false]] as const)(
+    'season window at local month index %i day %i', (month, day, expected) => {
+      expect(isChristmasSeason(new Date(2026, month, day, 0))).toBe(expected)
+      expect(isChristmasSeason(new Date(2026, month, day, 23, 59))).toBe(expected)
+    },
+  )
 })

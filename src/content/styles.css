@@ -93,8 +93,8 @@
   height: 18px;
   padding: 0 4px;
   margin-left: 2px;
-  font: 500 11px/1 inherit;
-  color: var(--text-faint);
+  font: 500 11px/1 var(--font-mono);
+  color: var(--text-muted);
   background: var(--surface-soft);
   border: 1px solid var(--border);
   border-bottom-width: 2px;
@@ -114,7 +114,7 @@
   font-size: 13px;
   font-weight: 500;
   color: var(--text);
-  animation: ara-pop 140ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  animation: ara-trigger var(--motion-trigger) var(--ease-spring-gentle);
 }
 
 .trigger:hover {
@@ -128,14 +128,15 @@
 }
 
 .trigger .hint {
-  color: var(--text-faint);
+  color: var(--text-muted);
   font-size: 11px;
 }
 
 /* ---------- card ---------- */
 
 .card {
-  width: 372px;
+  position: relative;
+  width: 368px;
   max-width: calc(100vw - 16px);
   /* The default is generous on purpose: the first paint happens before
      placement has run, and a tight default would make that first measurement
@@ -148,13 +149,14 @@
   border-radius: var(--radius-lg);
   box-shadow: var(--shadow-float);
   overflow: hidden;
-  animation: ara-pop 160ms cubic-bezier(0.2, 0.9, 0.3, 1.2);
+  transform-origin: top left;
+  animation: ara-pop var(--motion-card) var(--ease-out-quint);
 }
 
 @keyframes ara-pop {
   from {
     opacity: 0;
-    transform: translateY(-4px) scale(0.98);
+    transform: translateY(4px) scale(0.97);
   }
   to {
     opacity: 1;
@@ -166,7 +168,7 @@
   display: flex;
   align-items: flex-start;
   gap: 10px;
-  padding: 14px 14px 10px;
+  padding: 15px 16px 12px;
   border-bottom: 1px solid var(--border);
   cursor: grab;
   /* The header is a drag handle; selecting its text instead would fight the drag. */
@@ -203,25 +205,26 @@
   letter-spacing: 0.04em;
   padding: 1px 6px;
   border-radius: 5px;
-  border: 1px solid currentColor;
-  opacity: 0.95;
+
 }
 
 .cefr[data-band='A'] {
+  background: var(--success-soft);
   color: var(--success);
 }
 
 .cefr[data-band='B'] {
+  background: var(--warning-soft);
   color: var(--warning);
 }
 
 .cefr[data-band='C'] {
+  background: var(--danger-soft);
   color: var(--danger);
 }
 
 .word {
-  font-size: 19px;
-  font-weight: 650;
+  font: 700 22px/1.2 var(--font-serif);
   letter-spacing: -0.01em;
   word-break: break-word;
 }
@@ -279,12 +282,9 @@
  * 对辨色能力弱的人等于没有区分，而「这个词收了没有」是这张卡上最该一眼看清的事。
  */
 .icon-btn[data-saved='true'] {
-  color: var(--primary);
-}
-
-.icon-btn[data-saved='true']:hover {
-  color: var(--primary-strong);
-  background: var(--primary-soft);
+  position: relative;
+  color: var(--xmas-berry, var(--primary-ink));
+  background: var(--xmas-berry-soft, var(--primary-soft));
 }
 
 .icon-btn:disabled {
@@ -298,7 +298,7 @@
 }
 
 .card-body {
-  padding: 12px 14px;
+  padding: 12px 16px 14px;
   overflow-y: auto;
   overscroll-behavior: contain;
   flex: 1;
@@ -333,24 +333,12 @@
 
 .card-body::-webkit-scrollbar-thumb:hover,
 .source-quote::-webkit-scrollbar-thumb:hover {
-  background: var(--text-faint);
+  background: var(--text-muted);
   background-clip: content-box;
 }
 
 .section + .section {
   margin-top: 12px;
-}
-
-.label {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 11px;
-  font-weight: 600;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  color: var(--text-faint);
-  margin-bottom: 4px;
 }
 
 .label-speak {
@@ -364,7 +352,7 @@
   border: none;
   border-radius: 5px;
   background: transparent;
-  color: var(--text-faint);
+  color: var(--text-muted);
   cursor: pointer;
 }
 
@@ -383,14 +371,6 @@
 .muted {
   color: var(--text-soft);
   font-size: 13px;
-}
-
-/* The contextual reading is the product. Give it the visual weight. */
-.context-block {
-  border-left: 3px solid var(--accent);
-  background: var(--accent-soft);
-  border-radius: 0 8px 8px 0;
-  padding: 9px 11px;
 }
 
 .example-list {
@@ -420,19 +400,18 @@
   margin-top: 2px;
 }
 
-.source-quote {
-  font-size: 12.5px;
-  color: var(--text-soft);
+.excerpt {
   background: var(--surface-soft);
-  border-radius: 8px;
-  padding: 8px 10px;
-  max-height: 92px;
-  overflow-y: auto;
+  border-radius: 10px;
+  padding: 10px 12px;
 }
-
+.excerpt > button { float: right; }
+.source-quote { font: 14px/1.55 var(--font-serif); }
 .source-quote mark {
-  background: transparent;
   color: var(--primary-ink);
+  background: var(--primary-soft);
+  border-radius: 4px;
+  padding: 0 3px;
   font-weight: 650;
 }
 
@@ -453,9 +432,9 @@
 .sentence-translation {
   margin-top: 6px;
   font-size: 13px;
-  color: var(--text);
-  padding-left: 10px;
-  border-left: 2px solid var(--border);
+  color: var(--text-soft);
+  padding-top: 5px;
+  border-top: 1px solid var(--border);
 }
 
 .syn-list {
@@ -540,12 +519,6 @@
   white-space: nowrap;
 }
 
-/*
- * White on flame is 2.85:1 — a deliberate exception (see design-token.css).
- * Since the ratio is fixed by that decision, the two levers left are stroke
- * weight and letter-spacing: a heavier, slightly looser glyph is measurably
- * easier to resolve at low contrast, and costs nothing.
- */
 .btn-primary {
   background: var(--primary);
   color: var(--primary-text);
@@ -555,7 +528,7 @@
 }
 
 .btn-primary:hover {
-  filter: brightness(1.06);
+  background: var(--primary-strong);
 }
 
 .btn-primary:disabled {
@@ -586,13 +559,13 @@
 
 .btn-ghost:hover {
   color: var(--text);
-  border-color: var(--text-faint);
+  border-color: var(--text-muted);
 }
 
 .provider-tag {
   margin-left: auto;
   font-size: 11px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -629,7 +602,7 @@
   align-items: center;
   gap: 7px;
   font-size: 12.5px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   margin-bottom: 10px;
 }
 
@@ -637,7 +610,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent);
+  background: var(--primary);
   animation: ara-blink 1s infinite ease-in-out;
 }
 
@@ -661,7 +634,7 @@
 
 .notice {
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   background: var(--surface-soft);
   border-radius: 8px;
   padding: 6px 9px;
@@ -696,7 +669,7 @@
 
 .sense-row {
   display: grid;
-  grid-template-columns: auto 1fr;
+  grid-template-columns: minmax(3.5em, max-content) 1fr;
   gap: 8px;
   align-items: baseline;
 }
@@ -705,7 +678,7 @@
   margin: 0;
   text-align: right;
   font-size: 12px;
-  color: var(--text-faint);
+  color: var(--text-muted);
   white-space: nowrap;
 }
 
@@ -737,4 +710,65 @@
   background: var(--primary);
   border-color: var(--primary);
   color: var(--primary-text);
+}
+
+@keyframes ara-trigger {
+  from { opacity: .01; transform: scale(.94); }
+}
+.layer[data-side="above"] .card { transform-origin: bottom left; }
+.card-head::after {
+  content: "";
+  position: absolute;
+  inset: 0 0 auto auto;
+  width: 14px;
+  height: 14px;
+  border-bottom-left-radius: 4px;
+  background: linear-gradient(135deg, transparent 48%, var(--ff-mark-fold) 50%, var(--context-line));
+  pointer-events: none;
+}
+.card { border-top-right-radius: 5px; overflow-wrap: anywhere; }
+.icon-btn[data-saved="true"][data-level]::after {
+  content: "";
+  position: absolute;
+  top: -2px;
+  right: -2px;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  border: 1px solid var(--surface);
+  background: var(--dot);
+}
+.icon-btn[data-level="0"] { --dot: var(--level-0); }
+.icon-btn[data-level="1"] { --dot: var(--level-1); }
+.icon-btn[data-level="2"] { --dot: var(--level-2); }
+.icon-btn[data-level="3"] { --dot: var(--level-3); }
+.ff-context-note { white-space: pre-wrap; }
+.ff-context-note svg { float: right; margin-left: 5px; color: var(--context-star, var(--context-line)); }
+.ff-context-note strong { color: var(--primary-ink); }
+.audio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 3px 8px;
+  border: none;
+  border-radius: 999px;
+  font: 12px/1.5 var(--font-mono);
+  background: var(--surface-soft);
+  color: var(--text-soft);
+}
+.audio-pill svg { color: var(--primary-ink); }
+.audio-pill:hover, button[data-playing="true"] {
+  color: var(--primary-ink);
+  background: var(--primary-soft);
+}
+button[data-playing="true"] path:nth-child(n+2) { animation: ara-wave 900ms ease-in-out infinite; }
+button[data-playing="true"] path:last-child { animation-delay: 450ms; }
+@keyframes ara-wave {
+  50% { opacity: .2; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .trigger, .card, .toast, .skeleton-line, .dot, button[data-playing="true"] path:nth-child(n+2) {
+    animation: none;
+  }
+  .input-translation-indicator .spinner { animation: ara-input-spin 1400ms linear infinite !important; }
 }

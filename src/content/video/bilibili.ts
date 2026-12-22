@@ -65,7 +65,7 @@ export function pickBilibiliSubtitle<T extends { lan: string }>(
   )
 }
 
-/** B 站字幕 JSON 的 `body` → 我们的 Cue。秒转毫秒，空行丢掉，按时间排好。 */
+/** B 站字幕 JSON 的 `body` 转为 我们的 Cue。秒转毫秒，空行丢掉，按时间排好。 */
 export function cuesFromBilibili(body: ReadonlyArray<{ from: number; to: number; content: string }>): Cue[] {
   const cues: Cue[] = []
   for (const item of body) {

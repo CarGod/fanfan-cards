@@ -43,16 +43,37 @@ beforeEach(() => {
 const panelRows = () => [...document.querySelectorAll(`.${PANEL_CLASS}-row`)]
 
 describe('控制栏按钮', () => {
-  it('offers persistent language choices starting with English → Chinese', () => {
-    const selects = control.panelElement.querySelectorAll('select')
-    expect(selects[0]?.value).toBe('en')
-    expect(selects[1]?.value).toBe('zh-CN')
-    selects[0]!.value = 'fr'
-    selects[0]!.dispatchEvent(new Event('change', { bubbles: true }))
+  it('chooses source and target from custom language menus', () => {
+    control.buttonElement.click()
+    expect(control.panelElement.querySelector('select')).toBeNull()
+    const menus = control.panelElement.querySelectorAll<HTMLElement>(`.${PANEL_CLASS}-language`)
+    for (const [index, current, next] of [[0, 'en', 'fr'], [1, 'zh-CN', 'ja']] as const) {
+      const menu = menus[index]!
+      const trigger = menu.querySelector('button')!
+      expect(trigger.dataset.value).toBe(current)
+      trigger.click()
+      expect(trigger.getAttribute('aria-expanded')).toBe('true')
+      expect(menu.querySelector('[aria-selected="true"]')).toBe(document.activeElement)
+      menu.querySelector<HTMLButtonElement>(`[data-value="${next}"]`)!.click()
+      expect(trigger.getAttribute('aria-expanded')).toBe('false')
+    }
     expect(handlers.onSourceLanguage).toHaveBeenCalledWith('fr')
-    selects[1]!.value = 'ja'
-    selects[1]!.dispatchEvent(new Event('change', { bubbles: true }))
     expect(handlers.onTargetLanguage).toHaveBeenCalledWith('ja')
+  })
+
+  it('opens above a low trigger and lets Escape return focus before closing the panel', () => {
+    control.buttonElement.click()
+    const trigger = control.panelElement.querySelector<HTMLButtonElement>('[aria-haspopup]')!
+    trigger.getBoundingClientRect = () => new DOMRect(20, innerHeight - 40, 110, 28)
+    trigger.click()
+    expect(control.panelElement.querySelector('[role=listbox]')?.getAttribute('data-drop')).toBe('up')
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Home', bubbles: true }))
+    expect(document.activeElement?.getAttribute('data-value')).toBe('auto')
+    document.activeElement!.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(document.activeElement).toBe(trigger)
+    expect(control.panelElement.hidden).toBe(false)
+    trigger.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+    expect(control.panelElement.hidden).toBe(true)
   })
 
   it('插在控制栏最左边，不挤掉全屏按钮', () => {

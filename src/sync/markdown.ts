@@ -12,13 +12,6 @@ import { safeHostname } from '@/shared/utils.ts'
  * would rewrite every line and the history would be worthless.
  */
 
-const LEVEL_ICON: Record<FamiliarityLevel, string> = {
-  0: '🔴',
-  1: '🟡',
-  2: '🔵',
-  3: '🟢',
-}
-
 /*
  * 熟悉度标签在这里写死中文，**不走界面语言**。
  *
@@ -54,7 +47,7 @@ function renderEntry(entry: VocabularyEntry): string[] {
     entry.phonetic ? `\`${entry.phonetic}\`` : '',
     entry.partOfSpeech,
     entry.cefr ? `CEFR ${entry.cefr}` : '',
-    `${LEVEL_ICON[entry.review.level]} ${LEVEL_LABEL[entry.review.level]}`,
+    `L${entry.review.level} ${LEVEL_LABEL[entry.review.level]}`,
   ]
     .filter(Boolean)
     .join(' · ')
@@ -123,10 +116,10 @@ export function renderReadme(
 
 | 等级 | 数量 |
 |---|---|
-| 🔴 ${LEVEL_LABEL[0]} | ${histogram[0]} |
-| 🟡 ${LEVEL_LABEL[1]} | ${histogram[1]} |
-| 🔵 ${LEVEL_LABEL[2]} | ${histogram[2]} |
-| 🟢 ${LEVEL_LABEL[3]} | ${histogram[3]} |
+| L0 ${LEVEL_LABEL[0]} | ${histogram[0]} |
+| L1 ${LEVEL_LABEL[1]} | ${histogram[1]} |
+| L2 ${LEVEL_LABEL[2]} | ${histogram[2]} |
+| L3 ${LEVEL_LABEL[3]} | ${histogram[3]} |
 
 ${topSources.length ? `## 主要来源\n\n${topSources.map(([host, count]) => `- ${host} — ${count} 个词`).join('\n')}\n` : ''}
 ## 按字母浏览

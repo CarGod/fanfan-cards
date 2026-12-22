@@ -165,6 +165,10 @@ export const settingsSchema = z.object({
    * 装上扩展第二天发现所有文章都被涂了色，第一反应是卸载，不是「真贴心」。
    */
   fanfanMode: z.boolean().default(false),
+  themeEdition: z.enum(['default', 'christmas']).default('default'),
+  christmasPromptDismissed: z.boolean().default(false),
+  previousFanfanPalette: z.preprocess(coerceFanfanPaletteId, z.enum(FANFAN_PALETTE_IDS)),
+  fanfanHighlightStyle: z.enum(['wash', 'underline']).default('wash'),
 
   /**
    * 翻翻模式高亮主题。六套主题都有独立的亮色与深色色值；页面深浅仍由实际底色测量，

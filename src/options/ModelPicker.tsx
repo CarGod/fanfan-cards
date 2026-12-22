@@ -1,3 +1,4 @@
+import { Select } from '@/components/index.tsx'
 import { useEffect, useId, useState } from 'react'
 import { useI18n } from '@/i18n/react.ts'
 import type { ProviderConfig, Settings } from '@/types/settings.ts'
@@ -33,24 +34,32 @@ export function ModelPicker({ value, defaultModel, suggestions, onChange, provid
       </div>
       <input type="search" aria-label={t('options.model.discovery.search')} placeholder={t('options.model.discovery.search')} value={search} onChange={event => setSearch(event.target.value)} />
     </>}
-    <select aria-label={t('options.model.model')} aria-describedby={discovery.available ? descriptionId : undefined} value={custom || !effective ? '' : effective} onChange={event => {
-      const next = event.target.value
-      setCustom(!next)
-      if (next) onChange(next)
-    }}>
-      {pinned && <optgroup label={t('options.model.discovery.current')}><option value={effective}>
-        {effective}{knownModel && !suggestions.includes(effective) ? ` · ${t('options.model.discovery.untested')}` : ''}
-      </option></optgroup>}
-      {presets.length > 0 && <optgroup label={t('options.model.discovery.builtin')}>
-        {presets.map(model => <option key={model} value={model}>{model}</option>)}
-      </optgroup>}
-      {candidates.length > 0 && <optgroup label={t('options.model.discovery.candidates')}>
-        {candidates.map(model => <option key={model.id} value={model.id}>
-          {model.id}{model.name && model.name !== model.id ? ` (${model.name})` : ''} · {t('options.model.discovery.untested')}
-        </option>)}
-      </optgroup>}
-      <option value="">{t('options.model.custom')}</option>
-    </select>
+    <Select
+      className="model-select"
+      label={t('options.model.model')}
+      descriptionId={discovery.available ? descriptionId : undefined}
+      value={custom || !effective ? '' : effective}
+      onChange={(next) => {
+        setCustom(!next)
+        if (next) onChange(next)
+      }}
+      options={[
+        ...(pinned ? [{
+          group: t('options.model.discovery.current'),
+          value: effective,
+          label: effective + (knownModel && !suggestions.includes(effective) ? ` · ${t('options.model.discovery.untested')}` : ''),
+        }] : []),
+        ...presets.map(model => ({
+          group: t('options.model.discovery.builtin'), value: model, label: model,
+        })),
+        ...candidates.map(model => ({
+          group: t('options.model.discovery.candidates'),
+          value: model.id,
+          label: `${model.id}${model.name && model.name !== model.id ? ` (${model.name})` : ''} · ${t('options.model.discovery.untested')}`,
+        })),
+        { value: '', label: t('options.model.custom') },
+      ]}
+    />
     {isCustom && <input aria-label={t('options.model.custom_name')} type="text" value={value} placeholder={defaultModel} onChange={event => onChange(event.target.value)} />}
     {discovery.available && <>
       {query && presets.length + candidates.length === 0 && <div className="faint">{t('options.model.discovery.no_match')}</div>}

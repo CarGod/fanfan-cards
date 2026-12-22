@@ -7,11 +7,18 @@ import { ModelPicker } from './ModelPicker.tsx'
 it('shows the default, selects Pro and allows a custom model name', async () => {
   const host = document.createElement('div'), root = createRoot(host), change = vi.fn()
   await act(async () => root.render(<ModelPicker value="" defaultModel="deepseek-flash" suggestions={['deepseek-flash', 'deepseek-v4-pro']} onChange={change} />))
-  const select = host.querySelector('select')!
+  expect(host.querySelector('select')).toBeNull()
+  const select = host.querySelector<HTMLButtonElement>('.select-trigger')!
+  const choose = (value: string) => {
+    act(() => select.click())
+    act(() => {
+      host.querySelector(`[role=option][value="${value}"]`)!.dispatchEvent(new MouseEvent('mousedown', { bubbles: true }))
+    })
+  }
   expect(select.value).toBe('deepseek-flash')
-  await act(async () => { select.value = 'deepseek-v4-pro'; select.dispatchEvent(new Event('change', { bubbles: true })) })
+  choose('deepseek-v4-pro')
   expect(change).toHaveBeenCalledWith('deepseek-v4-pro')
-  await act(async () => { select.value = ''; select.dispatchEvent(new Event('change', { bubbles: true })) })
+  choose('')
   expect(host.querySelector('input')).not.toBeNull()
   await act(async () => root.render(<ModelPicker value="my-custom-model" defaultModel="deepseek-flash" suggestions={['deepseek-flash', 'deepseek-v4-pro']} onChange={change} />))
   expect(host.querySelector('input')?.value).toBe('my-custom-model')

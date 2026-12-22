@@ -1,3 +1,6 @@
+import './options.css'
+import { applyEdition, editionPatch, type ThemeEdition } from '@/shared/theme.ts'
+import { EditionPicker, ReadingPreview, ReviewPreview, VideoPreview } from './Preview.tsx'
 import { PROVIDER_HEALTH_KEY, type ProviderHealth } from '@/shared/providerHealth.ts'
 import { OPTIONS_NAVIGATION_KEY } from '@/shared/optionsNavigation.ts'
 import { ModelPicker } from './ModelPicker.tsx'
@@ -6,7 +9,7 @@ import { ProviderNotice } from '@/components/ProviderNotice.tsx'
 import { CONFIG_STATE_KEY, getConfigState, type ConfigState } from '@/configuration/state.ts'
 import { adoptExistingSetup, synchronizeConfiguration } from '@/configuration/service.ts'
 import { startConfigurationPolling } from '@/configuration/polling.ts'
-import { useEffect, useState, type ReactNode } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { Field, SegmentedControl, Select, Toggle } from '@/components/index.tsx'
 import { BrandMark, CloseIcon } from '@/components/icons.tsx'
 import { storage } from '@/storage/area.ts'
@@ -16,6 +19,7 @@ import { requestOptionalApiAccess } from '@/ai/hostPermission.ts'
 import { AIError, aiErrorMessage } from '@/types/ai.ts'
 import {
   PROVIDER_CATALOGUE,
+  DEFAULT_SETTINGS,
   providerSelectionPatch,
   providerLabel,
   providerMeta,
@@ -40,7 +44,7 @@ function ExternalAction({ href, children, primary = false }: { href: string; chi
   </a>
 }
 
-type Category = 'configuration' | 'model' | 'reading' | 'video' | 'fanfan' | 'review' | 'shortcut'
+type Category = 'configuration' | 'model' | 'reading' | 'video' | 'fanfan' | 'review'
 
 /** 欢迎条只在首装那一次出现；关过一次就永远不再出现，刷新也不回来。 */
 const WELCOME_SEEN_KEY = 'ara:welcomeSeen'
@@ -48,15 +52,20 @@ const WELCOME_SEEN_KEY = 'ara:welcomeSeen'
 // 存键而不是存文案：这个常量在模块加载时就求值了，那时用户的语言偏好还没读出来。
 // 真正的取词推迟到渲染里的 `t(item.labelKey)`，切换语言才跟得上。
 // 首次打开由目录引导接管，日常设置仍按使用频率排列。
-const CATEGORIES: ReadonlyArray<{ id: Category; labelKey: MessageKey }> = [
-  { id: 'model', labelKey: 'options.nav.model' },
-  { id: 'reading', labelKey: 'options.nav.reading' },
-  { id: 'video', labelKey: 'options.nav.video' },
-  { id: 'fanfan', labelKey: 'options.nav.fanfan' },
-  { id: 'review', labelKey: 'options.nav.review' },
-  { id: 'shortcut', labelKey: 'options.nav.shortcut' },
-  { id: 'configuration', labelKey: 'config.title' },
+const CATEGORIES: ReadonlyArray<{ id: Category; labelKey: MessageKey; icon: string }> = [
+  { id: 'model', labelKey: 'options.layout.model', icon: 'M10 2l2.5 6.5L19 11l-6.5 2.5L10 20l-2.5-6.5L1 11l6.5-2.5Z M19 15v6m-3-3h6' },
+  { id: 'reading', labelKey: 'options.layout.reading', icon: 'M12 6Q8 3 2 5v14q6-2 10 1 4-3 10-1V5Q16 3 12 6v14' },
+  { id: 'fanfan', labelKey: 'options.layout.fanfan', icon: 'M19 21 12 16 5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2Z' },
+  { id: 'video', labelKey: 'options.layout.video', icon: 'M6 4h12q3 0 3 3v10q0 3-3 3H6q-3 0-3-3V7q0-3 3-3ZM7 12h3m4 0h3M8 16h8' },
+  { id: 'review', labelKey: 'options.layout.review', icon: 'M5 3h10l4 4v14H5ZM15 3v5h4M9 12h6M9 16h4' },
+  { id: 'configuration', labelKey: 'options.layout.data', icon: 'M3 5h7l2 2h9v12H3zM7 12h.1m3 0h.1m3 0h.1m3 0h.1M9 15h6' },
 ]
+
+const READING_ADVANCED = [
+  'sourceLanguage', 'inputTranslationTargetLanguage', 'autoSpeak', 'showEnglishDefinition',
+  'maxSelectionLength', 'pageTranslationRange', 'pageTranslationConcurrency', 'paragraphTriggerKey',
+  'exampleCount', 'cacheTtlHours',
+] as const
 
 type TestState =
   | { kind: 'idle' }
@@ -158,7 +167,7 @@ export function Options() {
   const [test, setTest] = useState<TestState>({ kind: 'idle' })
   // Re-testing gives you a different sentence, so a second run is a second
   // data point rather than a cached-looking repeat of the first.
-  const [quote, setQuote] = useState<TestQuote>(() => pickQuote())
+  const [quote, setQuote] = useState<TestQuote>(TEST_QUOTES[0])
   const [shortcuts, setShortcuts] = useState<Record<string, string>>({})
 
   useEffect(() => {
@@ -173,7 +182,7 @@ export function Options() {
   // One long scroll made the important settings hard to find; each category is
   // now a page of its own, and the URL hash keeps a reload where you were.
   const [category, setCategory] = useState<Category>(
-    () => (['#sync', '#data'].includes(location.hash) ? 'configuration' : CATEGORIES.find((item) => `#${item.id}` === location.hash)?.id ?? 'model'),
+    () => (['#sync', '#data', '#shortcut'].includes(location.hash) ? 'configuration' : CATEGORIES.find((item) => `#${item.id}` === location.hash)?.id ?? 'model'),
   )
 
   useEffect(() => {
@@ -221,7 +230,32 @@ export function Options() {
     }, patch.model !== undefined ? t('feedback.model', { name: patch.model.trim() || meta.defaultModel }) : undefined)
   }
 
+  // A result belongs only to the exact model and endpoint that produced it.
+  const testGeneration = useRef(0)
+  useEffect(() => {
+    testGeneration.current++
+    setTest({ kind: 'idle' })
+    setQuote(TEST_QUOTES[0])
+  }, [settings.provider, config.model, config.baseUrl, config.apiKey, settings.thinkingLevel])
+
+  const [pendingEdition, setPendingEdition] = useState<ThemeEdition | null>(null)
+  const changeEdition = async (edition: ThemeEdition) => {
+    if (pendingEdition || settings.themeEdition === edition) return
+    setPendingEdition(edition)
+    applyEdition(edition)
+    try {
+      await save(editionPatch(settings, edition))
+      showToast(t('feedback.saved'))
+    } catch {
+      applyEdition(settings.themeEdition)
+      showToast(t('feedback.failed'))
+    } finally {
+      setPendingEdition(null)
+    }
+  }
+
   const runTest = async () => {
+    const generation = ++testGeneration.current
     const current = test.kind === 'idle' ? quote : pickQuote(quote)
     setQuote(current)
     setTest({ kind: 'running' })
@@ -231,6 +265,7 @@ export function Options() {
       // this click still counts as a Chrome user gesture.
       if (config.baseUrl.trim()) await requestOptionalApiAccess(config.baseUrl)
 
+      if (generation !== testGeneration.current) return
       const { provider, downgradeReason } = resolveProvider(settings)
       if (downgradeReason) {
         setTest({ kind: 'fail', message: downgradeReason })
@@ -242,6 +277,7 @@ export function Options() {
         thinkingLevel: settings.thinkingLevel,
         pageTitle: 'authorKey' in current ? t(current.authorKey) : current.author,
       })
+      if (generation !== testGeneration.current) return
       setTest({
         kind: 'ok',
         word: result.word,
@@ -249,6 +285,7 @@ export function Options() {
         model: `${provider.model} @ ${config.baseUrl.trim() || meta.defaultBaseUrl || t('options.test.official_sdk')}`,
       })
     } catch (error) {
+      if (generation !== testGeneration.current) return
       const message =
         error instanceof AIError
           ? t('options.test.error_detail', {
@@ -266,20 +303,29 @@ export function Options() {
 
   const select = (next: Category) => {
     setCategory(next)
+    document.scrollingElement?.scrollTo?.({ top: 0 })
     history.replaceState(null, '', `#${next}`)
   }
+
+  const syncStatus = configState?.mode === 'manual' ? 'local'
+    : ['saved', 'restored', 'empty'].includes(configState?.status ?? '') ? 'sync' : 'attention'
+  const version = chrome.runtime?.getManifest?.().version
 
   return (
     <div className="options">
       <ProviderNotice inline />
       <div className="options-head">
         <BrandMark size={26} />
-        <h1 style={{ fontSize: 20 }}>{t('options.title', { name: t('app.name') })}</h1>
+        <h1>{t('options.title', { name: t('app.name') })}</h1>
         {/*
           界面语言放在页头，不放进某个分类里。
           它是整个应用的外壳偏好——一个看不懂中文的人，恰恰没法在中文分类标签里
           找到「界面语言」这一项。所以它必须在他打开设置页的第一眼就在那儿。
         */}
+        {!needsDirectory && <button className="options-status" data-sync={syncStatus} onClick={() => select('configuration')}>
+          {t(`options.layout.${syncStatus}`)}
+          {configState?.mode === 'directory' && configState.directoryName ? ` · ${configState.directoryName}` : ''}
+        </button>}
         <label className="options-lang" title={t('options.ui_language.hint')}>
           <span className="faint">{t('options.ui_language')}</span>
           <Select
@@ -298,14 +344,19 @@ export function Options() {
             key={item.id}
             className="settings-tab"
             data-active={item.id === category}
+            aria-current={item.id === category ? 'page' : undefined}
             onClick={() => select(item.id)}
           >
+            <svg width="17" height="17" viewBox="0 0 24 24" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" fill="none" aria-hidden>
+              <path d={item.icon} />
+            </svg>
             {t(item.labelKey)}
           </button>
         ))}
+        <div className="row-between settings-version">{t('app.name')}{version && <span>v{version}</span>}</div>
       </nav> : null}
 
-      <div>
+      <main className="settings-form">
       <BackupNotice onRestored={() => {
         setNeedsDirectory(false)
         dismissWelcome()
@@ -348,8 +399,8 @@ export function Options() {
       {category === 'configuration' ? (
         <div style={{ display: 'grid', gap: 16 }}>
           <ConfigurationSection onConfigure={() => select('model')} />
-          <details className="advanced">
-            <summary>{t('config.github_tab')}</summary>
+          <details className="advanced ff-accordion">
+            <summary><Chevron />{t('config.github_tab')}</summary>
             <div className="advanced-body"><SyncSection onToast={showToast} /></div>
           </details>
         </div>
@@ -357,7 +408,7 @@ export function Options() {
 
       {category === 'model' ? (
       <section className="card section-card">
-        <div className="section-title">{t('options.nav.model')}</div>
+        <div className="section-title">{t('options.layout.model')}</div>
         <div className="section-desc">{t('options.model.desc')}</div>
 
         <div className="provider-grid">
@@ -366,6 +417,7 @@ export function Options() {
               key={item.id}
               className="provider-option"
               data-active={item.id === settings.provider}
+              aria-pressed={item.id === settings.provider}
               onClick={() => {
                 void update(providerSelectionPatch(settings, item.id), t('feedback.switched', { name: providerLabel(item) }))
                 setTest({ kind: 'idle' })
@@ -373,9 +425,9 @@ export function Options() {
             >
               {providerLabel(item)}
               {health && ((health.original === item.id && !health.recovered) || (health.fallback === item.id && health.fallbackError)) ? (
-                <span className="provider-badge" style={{ background: '#fff0ef', color: '#b42318' }}>{t('provider.config.failed')}</span>
+                <span className="provider-badge" data-tone="failed">{t('provider.config.failed')}</span>
               ) : health?.fallback === item.id ? (
-                <span className="provider-badge" style={{ background: '#eaf5ff', color: '#1769aa' }}>{t('provider.config.temporary')}</span>
+                <span className="provider-badge" data-tone="temporary">{t('provider.config.temporary')}</span>
               ) : item.badge ? (
                 <span className="provider-badge" data-tone={item.badge.tone}>
                   {t(item.badge.key)}
@@ -385,7 +437,7 @@ export function Options() {
           ))}
         </div>
 
-        {health?.fallback && <div role="status" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: '#f1f7fc', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
+        {health?.fallback && <div role="status" style={{ marginTop: 12, padding: '10px 12px', borderRadius: 10, background: 'var(--warning-soft)', display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap', fontSize: 13 }}>
           <div>
             <strong>{t('provider.config.using', { name: providerLabel(providerMeta(health.fallback)) })}</strong>
             <div className="faint" style={{ marginTop: 3 }}>{health.fallback === 'google' || health.fallback === 'mock' ? t('provider.notice.google_hint') : settings.providers[health.fallback].model.trim() || providerMeta(health.fallback).defaultModel}</div>
@@ -444,7 +496,7 @@ export function Options() {
               }</div>
             </div>
 
-            <Advanced>
+            <Advanced count={Number(Boolean(config.baseUrl.trim())) + Number(settings.thinkingLevel !== DEFAULT_SETTINGS.thinkingLevel)}>
             <Field
               label={t('options.model.base_url')}
               hint={
@@ -481,41 +533,16 @@ export function Options() {
             </Advanced>
           </>
         )}
-
-        <div className="row" style={{ gap: 10 }}>
-          <button className="btn btn-primary" onClick={() => void runTest()} disabled={test.kind === 'running'}>
-            {test.kind === 'running' ? t('options.test.running') : t('options.test.run')}
-          </button>
-          <span className="faint">
-            {t('options.test.quote', {
-              text: quote.text,
-              author: 'authorKey' in quote ? t(quote.authorKey) : quote.author,
-            })}
-          </span>
-        </div>
-
-        {test.kind === 'ok' ? (
-          <div className="banner banner-success" style={{ marginTop: 14, marginBottom: 0 }}>
-            <strong>{t('options.test.ok', { model: test.model })}</strong>
-            <div style={{ marginTop: 4 }}>
-              {t('options.test.meaning', { word: test.word, meaning: test.contextMeaning })}
-            </div>
-          </div>
-        ) : null}
-        {test.kind === 'fail' ? (
-          <div className="banner banner-danger" style={{ marginTop: 14, marginBottom: 0 }}>
-            {test.message}
-          </div>
-        ) : null}
       </section>
       ) : null}
 
       {category === 'reading' ? (
-      <section className="card section-card">
-        <div className="section-title">{t('options.reading.title')}</div>
-        <div className="section-desc">{t('options.reading.desc')}</div>
+      <section className="card section-card reading-settings">
+        <div className="section-title">{t('options.layout.theme')}</div>
+        <EditionPicker value={pendingEdition ?? settings.themeEdition} onChange={next => void changeEdition(next)} />
+        <div className="section-title">{t('options.layout.reading')}</div>
 
-        <div className="row-between" style={{ marginBottom: 16 }}>
+        <div className="row-between">
           <div>
             <div style={{ fontWeight: 600 }}>{t('options.reading.enable')}</div>
             <div className="faint">{t('options.reading.enable.hint')}</div>
@@ -539,7 +566,6 @@ export function Options() {
           />
         </Field>
 
-
         <Field
           label={t('options.reading.target_language')}
           hint={t('options.reading.target_language.hint')}
@@ -555,7 +581,21 @@ export function Options() {
           />
         </Field>
 
-        <Advanced>
+        <Field
+          label={t('options.reading.display_mode')}
+          hint={t('options.reading.display_mode.hint')}
+        >
+          <SegmentedControl
+            value={settings.translationMode}
+            options={[
+              { value: 'bilingual', label: t('popup.display_mode.bilingual') },
+              { value: 'translationOnly', label: t('popup.display_mode.translation_only') },
+            ]}
+            onChange={(next) => void update({ translationMode: next })}
+          />
+        </Field>
+
+        <Advanced count={READING_ADVANCED.filter(key => settings[key] !== DEFAULT_SETTINGS[key]).length + Number(settings.blockedHosts.length > 0)}>
         <Field
           label={t('options.reading.source_language')}
           hint={t('options.reading.source_language.hint')}
@@ -673,20 +713,6 @@ export function Options() {
         </Field>
 
         <Field
-          label={t('options.reading.display_mode')}
-          hint={t('options.reading.display_mode.hint')}
-        >
-          <SegmentedControl
-            value={settings.translationMode}
-            options={[
-              { value: 'bilingual', label: t('popup.display_mode.bilingual') },
-              { value: 'translationOnly', label: t('popup.display_mode.translation_only') },
-            ]}
-            onChange={(next) => void update({ translationMode: next })}
-          />
-        </Field>
-
-        <Field
           label={t('popup.paragraph.title')}
           hint={t('options.reading.paragraph.hint')}
         >
@@ -758,7 +784,7 @@ export function Options() {
                   }
                   title={t('options.reading.blocked.restore')}
                 >
-                  {host} ✕
+                  {host} <CloseIcon size={12} />
                 </button>
               ))}
             </div>
@@ -774,26 +800,59 @@ export function Options() {
 
       {category === 'review' ? <ReviewSection settings={settings} update={update} /> : null}
 
-      {category === 'shortcut' ? <ShortcutSection shortcuts={shortcuts} /> : null}
-
       </>}
       <div className="faint" style={{ textAlign: 'center' }}>
         {t('options.footer', { name: t('app.name') })}
       </div>
-      </div>
+      </main>
+      {!needsDirectory && <aside className="settings-preview" data-category={category}>
+        {category === 'model' && <>
+          <div className="row-between">
+            <strong>{t('options.preview.test')}</strong>
+            <button className="btn btn-primary" onClick={() => void runTest()} disabled={test.kind === 'running'}>
+              {test.kind === 'running' ? t('options.test.running') : t('options.test.run')}
+            </button>
+          </div>
+          <div className="preview-paper" aria-live="polite">
+            <span className="faint">{providerLabel(meta)} · {config.model.trim() || meta.defaultModel || t('options.test.official_sdk')}</span>
+            <div className="preview-lookup ff-xmas-ribbon-card">
+              <div className="preview-lemma"><strong>{test.kind === 'ok' ? test.word : quote.word}</strong></div>
+              <div className="faint">{t('options.test.quote', {
+                text: quote.text, author: 'authorKey' in quote ? t(quote.authorKey) : quote.author,
+              })}</div>
+              {test.kind === 'idle' && <span className="faint">{t('options.preview.tip')}</span>}
+              {test.kind === 'ok' && <div className="ff-context-note">{t('options.test.meaning', { word: test.word, meaning: test.contextMeaning })}</div>}
+            </div>
+            {test.kind === 'ok' && <div className="banner banner-success">{t('options.test.ok', { model: test.model })}</div>}
+            {test.kind === 'fail' && <div className="banner banner-danger">{test.message}</div>}
+          </div>
+        </>}
+        {(category === 'reading' || category === 'fanfan') && <ReadingPreview settings={settings} />}
+        {category === 'video' && <VideoPreview settings={settings} />}
+        {category === 'review' && <ReviewPreview settings={settings} />}
+        {category === 'configuration' && <ShortcutSection shortcuts={shortcuts} />}
+      </aside>}
       </div>
       {toast ? <div className="toast-fixed" role="status" aria-live="polite">{toast}</div> : null}
     </div>
   )
 }
 
-/** Advanced settings are always visible. */
-function Advanced({ children }: { children: ReactNode }) {
+function Chevron() {
+  return <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden>
+    <path d="m4 2 4 4-4 4" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>
+}
+
+function Advanced({ count, children }: { count: number; children: ReactNode }) {
   const { t } = useI18n()
   return (
-    <section className="advanced">
-      <h3 className="advanced-title">{t('options.advanced')}</h3>
+    <details className="advanced ff-accordion">
+      <summary>
+        <Chevron />{t('options.advanced')}
+        <small>{count ? t('options.layout.modified', { count }) : t('options.layout.defaults')}</small>
+      </summary>
       <div className="advanced-body">{children}</div>
-    </section>
+    </details>
   )
 }

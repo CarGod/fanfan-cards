@@ -1,5 +1,8 @@
+import { CHRISTMAS_VISUALS_ENABLED } from './theme.ts'
+import type { paletteMessages } from './paletteMessages.ts'
+
 /**
- * 翻翻模式的六套高亮主题。
+ * 翻翻模式的六套常规及冬季限定高亮主题。
  *
  * 这份表同时供设置页预览和宿主网页上的 CSS Custom Highlight 使用，是生产色值的
  * 唯一来源。高亮伪元素不能可靠读取扩展自己的 CSS variables，所以最终仍会把这里的
@@ -8,11 +11,12 @@
 
 export const FANFAN_PALETTE_IDS = [
   'warmField',
-  'glacierBay',
-  'wisteriaNocturne',
   'mintForest',
+  'ultramarineNote',
   'cherryCloud',
+  'tundraBreeze',
   'mistStudy',
+  'winterPine',
 ] as const
 
 export type FanfanPaletteId = (typeof FANFAN_PALETTE_IDS)[number]
@@ -23,91 +27,65 @@ export const DEFAULT_FANFAN_PALETTE: FanfanPaletteId = 'warmField'
 
 export interface FanfanPaletteDefinition {
   id: FanfanPaletteId
-  labelKey:
-    | 'fanfan.palette.warm_field'
-    | 'fanfan.palette.glacier_bay'
-    | 'fanfan.palette.wisteria_nocturne'
-    | 'fanfan.palette.mint_forest'
-    | 'fanfan.palette.cherry_cloud'
-    | 'fanfan.palette.mist_study'
-  summaryKey:
-    | 'fanfan.palette.warm_field.summary'
-    | 'fanfan.palette.glacier_bay.summary'
-    | 'fanfan.palette.wisteria_nocturne.summary'
-    | 'fanfan.palette.mint_forest.summary'
-    | 'fanfan.palette.cherry_cloud.summary'
-    | 'fanfan.palette.mist_study.summary'
+  labelKey: Exclude<keyof typeof paletteMessages, `${string}.summary`>
+  summaryKey: Extract<keyof typeof paletteMessages, `${string}.summary`>
+  seasonalEdition?: 'christmas'
   light: FanfanPaletteColors
   dark: FanfanPaletteColors
 }
 
+const WARM_FIELD: FanfanPaletteDefinition = {
+  id: 'warmField',
+  labelKey: 'fanfan.palette.warm_field',
+  summaryKey: 'fanfan.palette.warm_field.summary',
+  light: [
+    'rgba(216, 78, 30, 0.19)',
+    'rgba(204, 118, 24, 0.16)',
+    'rgba(168, 132, 46, 0.13)',
+    'rgba(130, 116, 98, 0.09)',
+  ],
+  dark: [
+    'rgba(242, 112, 58, 0.25)',
+    'rgba(240, 172, 68, 0.19)',
+    'rgba(214, 186, 96, 0.14)',
+    'rgba(176, 164, 148, 0.10)',
+  ],
+}
+
 export const FANFAN_PALETTES: Readonly<Record<FanfanPaletteId, FanfanPaletteDefinition>> = {
-  warmField: {
-    id: 'warmField',
-    labelKey: 'fanfan.palette.warm_field',
-    summaryKey: 'fanfan.palette.warm_field.summary',
-    light: [
-      'rgba(255, 70, 0, 0.277)',
-      'rgba(210, 100, 0, 0.257)',
-      'rgba(150, 112, 0, 0.218)',
-      'rgba(115, 100, 80, 0.175)',
-    ],
-    dark: [
-      'rgba(255, 125, 20, 0.282)',
-      'rgba(255, 190, 30, 0.187)',
-      'rgba(220, 210, 60, 0.155)',
-      'rgba(190, 175, 150, 0.162)',
-    ],
-  },
-  glacierBay: {
-    id: 'glacierBay',
-    labelKey: 'fanfan.palette.glacier_bay',
-    summaryKey: 'fanfan.palette.glacier_bay.summary',
-    light: [
-      'rgba(0, 85, 225, 0.219)',
-      'rgba(0, 105, 195, 0.208)',
-      'rgba(20, 105, 165, 0.184)',
-      'rgba(95, 110, 135, 0.184)',
-    ],
-    dark: [
-      'rgba(40, 150, 255, 0.311)',
-      'rgba(55, 170, 255, 0.244)',
-      'rgba(80, 180, 230, 0.201)',
-      'rgba(160, 185, 215, 0.155)',
-    ],
-  },
-  wisteriaNocturne: {
-    id: 'wisteriaNocturne',
-    labelKey: 'fanfan.palette.wisteria_nocturne',
-    summaryKey: 'fanfan.palette.wisteria_nocturne.summary',
-    light: [
-      'rgba(205, 0, 220, 0.204)',
-      'rgba(155, 25, 210, 0.181)',
-      'rgba(110, 50, 175, 0.162)',
-      'rgba(115, 100, 130, 0.179)',
-    ],
-    dark: [
-      'rgba(235, 80, 255, 0.315)',
-      'rgba(195, 105, 255, 0.280)',
-      'rgba(160, 120, 235, 0.248)',
-      'rgba(190, 170, 205, 0.162)',
-    ],
-  },
+  warmField: WARM_FIELD,
   mintForest: {
     id: 'mintForest',
     labelKey: 'fanfan.palette.mint_forest',
     summaryKey: 'fanfan.palette.mint_forest.summary',
     light: [
-      'rgba(0, 135, 55, 0.258)',
-      'rgba(0, 120, 85, 0.216)',
-      'rgba(45, 105, 55, 0.183)',
-      'rgba(100, 115, 102, 0.188)',
+      'rgba(15, 118, 104, 0.18)',
+      'rgba(28, 128, 108, 0.15)',
+      'rgba(62, 126, 98, 0.12)',
+      'rgba(112, 124, 116, 0.09)',
     ],
     dark: [
-      'rgba(30, 220, 100, 0.231)',
-      'rgba(40, 215, 145, 0.206)',
-      'rgba(100, 205, 115, 0.183)',
-      'rgba(160, 195, 170, 0.151)',
+      'rgba(66, 211, 186, 0.22)',
+      'rgba(78, 198, 166, 0.17)',
+      'rgba(112, 188, 156, 0.13)',
+      'rgba(156, 176, 166, 0.09)',
+    ],
+  },
+  ultramarineNote: {
+    id: 'ultramarineNote',
+    labelKey: 'fanfan.palette.ultramarine_note',
+    summaryKey: 'fanfan.palette.ultramarine_note.summary',
+    light: [
+      'rgba(47, 86, 176, 0.18)',
+      'rgba(54, 106, 182, 0.15)',
+      'rgba(72, 118, 172, 0.12)',
+      'rgba(110, 120, 138, 0.09)',
+    ],
+    dark: [
+      'rgba(110, 156, 245, 0.25)',
+      'rgba(118, 172, 238, 0.19)',
+      'rgba(134, 178, 224, 0.14)',
+      'rgba(164, 178, 198, 0.10)',
     ],
   },
   cherryCloud: {
@@ -115,16 +93,33 @@ export const FANFAN_PALETTES: Readonly<Record<FanfanPaletteId, FanfanPaletteDefi
     labelKey: 'fanfan.palette.cherry_cloud',
     summaryKey: 'fanfan.palette.cherry_cloud.summary',
     light: [
-      'rgba(255, 0, 30, 0.200)',
-      'rgba(230, 35, 70, 0.200)',
-      'rgba(190, 65, 95, 0.188)',
-      'rgba(125, 100, 108, 0.181)',
+      'rgba(196, 58, 48, 0.17)',
+      'rgba(192, 86, 68, 0.14)',
+      'rgba(172, 104, 92, 0.12)',
+      'rgba(132, 112, 108, 0.09)',
     ],
     dark: [
-      'rgba(255, 80, 90, 0.340)',
-      'rgba(255, 110, 130, 0.259)',
-      'rgba(240, 140, 160, 0.201)',
-      'rgba(205, 175, 185, 0.158)',
+      'rgba(244, 116, 108, 0.25)',
+      'rgba(236, 138, 128, 0.19)',
+      'rgba(216, 154, 148, 0.14)',
+      'rgba(186, 166, 164, 0.10)',
+    ],
+  },
+  tundraBreeze: {
+    id: 'tundraBreeze',
+    labelKey: 'fanfan.palette.tundra_breeze',
+    summaryKey: 'fanfan.palette.tundra_breeze.summary',
+    light: [
+      'rgba(81, 110, 29, 0.20)',
+      'rgba(96, 126, 52, 0.16)',
+      'rgba(111, 133, 71, 0.13)',
+      'rgba(119, 126, 102, 0.09)',
+    ],
+    dark: [
+      'rgba(170, 205, 74, 0.21)',
+      'rgba(174, 186, 87, 0.19)',
+      'rgba(174, 181, 120, 0.14)',
+      'rgba(170, 172, 156, 0.10)',
     ],
   },
   mistStudy: {
@@ -132,22 +127,32 @@ export const FANFAN_PALETTES: Readonly<Record<FanfanPaletteId, FanfanPaletteDefi
     labelKey: 'fanfan.palette.mist_study',
     summaryKey: 'fanfan.palette.mist_study.summary',
     light: [
-      'rgba(100, 70, 45, 0.215)',
-      'rgba(75, 90, 105, 0.206)',
-      'rgba(70, 80, 105, 0.170)',
-      'rgba(100, 98, 95, 0.170)',
+      'rgba(64, 65, 66, 0.17)',
+      'rgba(75, 90, 105, 0.14)',
+      'rgba(86, 99, 111, 0.11)',
+      'rgba(100, 98, 95, 0.085)',
     ],
     dark: [
-      'rgba(205, 165, 125, 0.247)',
-      'rgba(175, 185, 200, 0.201)',
-      'rgba(165, 175, 200, 0.187)',
-      'rgba(185, 180, 175, 0.160)',
+      'rgba(202, 202, 199, 0.20)',
+      'rgba(189, 189, 191, 0.17)',
+      'rgba(177, 180, 184, 0.13)',
+      'rgba(167, 166, 164, 0.09)',
     ],
+  },
+  // Reserve the persisted id without enabling unfinished seasonal artwork.
+  winterPine: {
+    ...WARM_FIELD,
+    id: 'winterPine',
+    labelKey: 'fanfan.palette.winter_pine',
+    summaryKey: 'fanfan.palette.winter_pine.summary',
+    seasonalEdition: 'christmas',
   },
 }
 
 export const FANFAN_PALETTE_LIST: readonly FanfanPaletteDefinition[] =
-  FANFAN_PALETTE_IDS.map((id) => FANFAN_PALETTES[id])
+  FANFAN_PALETTE_IDS
+    .map((id) => FANFAN_PALETTES[id])
+    .filter((palette) => !palette.seasonalEdition || CHRISTMAS_VISUALS_ENABLED)
 
 export function isFanfanPaletteId(value: unknown): value is FanfanPaletteId {
   return typeof value === 'string' && FANFAN_PALETTE_IDS.some((id) => id === value)
@@ -155,6 +160,7 @@ export function isFanfanPaletteId(value: unknown): value is FanfanPaletteId {
 
 /** `warmBlue` 只存在于未发布过的设计实现中；在 v8 内直接折叠，不制造新迁移版本。 */
 export function coerceFanfanPaletteId(value: unknown): FanfanPaletteId {
+  if (value === 'glacierBay' || value === 'wisteria' + 'Nocturne') return 'ultramarineNote'
   if (value === 'warmBlue') return 'warmField'
   return isFanfanPaletteId(value) ? value : DEFAULT_FANFAN_PALETTE
 }
@@ -164,4 +170,9 @@ export function fanfanPaletteColors(
   backdrop: FanfanBackdrop,
 ): FanfanPaletteColors {
   return FANFAN_PALETTES[palette][backdrop]
+}
+
+/** A 1.5px dot needs more pigment than a full wash over the same glyph. */
+export function underlineInk(color: string, level: number): string {
+  return color.replace(/, [\d.]+\)$/, `, ${(0.92 - level * 0.14).toFixed(2)})`)
 }

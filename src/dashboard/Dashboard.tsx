@@ -38,7 +38,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (route: string) => void 
 
   const goal = settings.dailyReviewGoal
   const goalPercent = Math.min(100, Math.round((stats.today.reviewed / goal) * 100))
-  const maxBar = Math.max(1, ...stats.week.map((day) => day.saved + day.reviewed))
+  const maxBar = Math.max(1, ...stats.week.map((day) => Math.max(day.saved, day.reviewed)))
 
   return (
     <div>
@@ -63,6 +63,7 @@ export function Dashboard({ onNavigate }: { onNavigate: (route: string) => void 
           foot={
             stats.due > 0 ? (
               <a
+                className="btn btn-primary btn-sm"
                 href="#/flashcard"
                 onClick={(event) => {
                   event.preventDefault()
@@ -77,54 +78,35 @@ export function Dashboard({ onNavigate }: { onNavigate: (route: string) => void 
           }
         />
         <StatCard
-          label={t('dashboard.stat.reviewed_today')}
-          value={stats.today.reviewed}
-          foot={t('dashboard.stat.goal_foot', { goal })}
-        />
-        <StatCard
           label={t('dashboard.stat.streak')}
           value={t('dashboard.stat.streak_days', { count: stats.streak })}
           foot={stats.streak > 0 ? t('dashboard.stat.streak_keep') : t('dashboard.stat.streak_start')}
         />
-      </div>
-
-      <div className="card card-pad" style={{ marginBottom: 20 }}>
-        <div className="row-between" style={{ marginBottom: 10 }}>
-          <div>
-            <div className="section-title">{t('dashboard.goal.title')}</div>
-            <div className="faint">
-              {t('dashboard.goal.progress', { reviewed: stats.today.reviewed, goal })}
-            </div>
-          </div>
-          <div className="stat-value" style={{ fontSize: 22 }}>
-            {goalPercent}%
-          </div>
-        </div>
-        <div className="progress-track">
-          <div className="progress-fill" style={{ width: `${goalPercent}%` }} />
+        <div className="card stat goal-stat">
+          <div className="stat-label">{t('dashboard.goal.title')}</div>
+          <div className="stat-value">{goalPercent}%</div>
+          <div className="stat-foot">{t('dashboard.goal.progress', { reviewed: stats.today.reviewed, goal })}</div>
+          <svg width="54" height="54" viewBox="0 0 54 54" fill="none" strokeWidth="5" aria-hidden="true">
+            <circle cx="27" cy="27" r="23" stroke="var(--surface-soft)" />
+            <circle cx="27" cy="27" r="23" stroke="var(--primary)" pathLength="100"
+              strokeDasharray={`${goalPercent} 100`} transform="rotate(-90 27 27)" />
+          </svg>
         </div>
       </div>
 
-      <div
-        style={{
-          display: 'grid',
-          gridTemplateColumns: 'minmax(0, 1.4fr) minmax(0, 1fr)',
-          gap: 14,
-          marginBottom: 20,
-        }}
-      >
+      <div className="study-charts">
         <div className="card card-pad">
           <div className="section-title">{t('dashboard.chart.title')}</div>
-          <div className="faint" style={{ marginBottom: 4 }}>
-            {t('dashboard.chart.hint')}
+          <div className="row faint bar-legend">
+            <i className="bar" />{t('study.saved')}
+            <i className="bar reviewed" />{t('study.reviewed')}
           </div>
           <div className="bars">
             {stats.week.map((day, position) => {
-              const total = day.saved + day.reviewed
               const isToday = position === stats.week.length - 1
               return (
                 <div
-                  className="bar-col"
+                  className="bar-col" data-today={isToday}
                   key={day.date}
                   title={t('dashboard.chart.bar_title', {
                     date: day.date,
@@ -132,16 +114,10 @@ export function Dashboard({ onNavigate }: { onNavigate: (route: string) => void 
                     reviewed: day.reviewed,
                   })}
                 >
-                  <div
-                    className={[
-                      'bar',
-                      total > 0 ? '' : 'bar-empty',
-                      isToday && total > 0 ? 'bar-today' : '',
-                    ]
-                      .filter(Boolean)
-                      .join(' ')}
-                    style={{ height: `${Math.max(3, (total / maxBar) * 100)}%` }}
-                  />
+                  <div className="bar-pair">
+                    <i className="bar" style={{ height: `${day.saved / maxBar * 100}%` }} />
+                    <i className="bar reviewed" style={{ height: `${day.reviewed / maxBar * 100}%` }} />
+                  </div>
                   <div className="bar-label">{day.date.slice(8)}</div>
                 </div>
               )
