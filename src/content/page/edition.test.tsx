@@ -32,6 +32,58 @@ it('scopes winter pencil marks to translated text and the snowflake to hovered p
   removePageStyles()
 })
 
+it('shares the live page palette between in-place feedback and bilingual waiting tracks', () => {
+  const host = document.createElement('div')
+  host.id = CONTENT_HOST_ID
+  document.documentElement.append(host)
+  const source = document.createElement('p')
+  source.dataset.araTranslating = '1'
+  const slot = document.createElement('div')
+  slot.className = 'ara-translation ara-translation-pending'
+  document.body.append(source, slot)
+  injectPageStyles()
+  try {
+    for (const [edition, tone, spark] of [
+      ['default', 'light', '#e26a3b'],
+      ['default', 'dark', '#ff986f'],
+      ['christmas', 'light', '#e5a94e'],
+      ['christmas', 'dark', '#ffd078'],
+    ] as const) {
+      host.dataset.edition = edition
+      host.dataset.pageTone = tone
+      for (const element of [source, slot]) {
+        expect(getComputedStyle(element).getPropertyValue('--ara-spark')).toBe(spark)
+      }
+    }
+  } finally {
+    source.remove()
+    slot.remove()
+    host.remove()
+    removePageStyles()
+  }
+})
+
+it('keeps in-place feedback paint-only and gates movement and settling on motion preference', () => {
+  injectPageStyles()
+  try {
+    const style = document.querySelector<HTMLStyleElement>('#fanfan-page-translation-style')!
+    const layer = [...style.sheet!.cssRules].find(
+      (rule): rule is CSSLayerBlockRule => rule instanceof CSSLayerBlockRule && rule.name === 'fanfan-translation',
+    )!
+    const [still, moving] = layer.cssRules
+    expect(still?.cssText).toContain('[data-ara-translating="1"]')
+    expect(still?.cssText).toContain('inset 0 -1px')
+    expect(still?.cssText).not.toContain('animation:')
+    expect(moving?.cssText).toContain('@media (prefers-reduced-motion: no-preference)')
+    expect(moving?.cssText).toContain('animation: ara-translating')
+    expect(moving?.cssText).toContain('[data-ara-translated-flash="1"]')
+    expect(moving?.cssText).toContain('animation: ara-translated-flash 220ms')
+    expect(layer.cssText).not.toMatch(/::|\b(?:display|position|opacity|margin|padding|width|height|transform):/)
+  } finally {
+    removePageStyles()
+  }
+})
+
 it('keeps the corner above and beside the controls with no artwork on the reading body', () => {
   const shadowCSS = readFileSync('src/content/styles.css', 'utf8')
   const ornaments = shadowCSS.match(/\.ff-santa-hat,\s*\.ff-snow-cap,\s*\.ff-holly-corner \{([^}]+)\}/)?.[1]

@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { InPlaceText } from './inPlaceText.ts'
 import { PageTranslator } from './pageTranslator.ts'
 import { sendMessage } from '@/services/messaging.ts'
 
@@ -126,4 +127,108 @@ it('preserves inline spaces and original source whitespace on restore', async ()
   expect(document.querySelector('p')!.textContent).toBe('  译_An ordinary line.  ')
   page.stop()
   expect(document.body.innerHTML).toBe(original)
+})
+
+const pending = '[data-ara-translating="1"]'
+const flash = '[data-ara-translated-flash="1"]'
+const feedback = '[data-ara-translating], [data-ara-translated-flash]'
+
+it.each(['div data-testid="tweetText"', 'p', 'li', 'a'])(
+  'shares one indicator across text nodes in <%s> until the last reply',
+  (tag) => {
+    document.body.innerHTML = `<${tag}>First phrase <em>Second phrase</em> Last phrase</${tag.split(' ')[0]}>`
+    const host = document.body.firstElementChild!
+    const text = new InPlaceText()
+    const units = text.collect({})
+    expect(units).toHaveLength(3)
+    expect(document.querySelector(feedback)).toBeNull()
+    for (const unit of units) text.beginTranslation(unit)
+    expect([...document.querySelectorAll(pending)]).toEqual([host])
+    expect(text.fill(units[1]!, '第二段')).toBe('filled')
+    text.endTranslation(units[1]!)
+    text.endTranslation(units[1]!) // duplicate cleanup cannot retire a sibling
+    expect(text.fill(units[0]!, '')).toBe('rejected')
+    text.endTranslation(units[0]!)
+    expect(host.matches(pending)).toBe(true)
+    expect(host.matches(flash)).toBe(false)
+    text.endTranslation(units[2]!)
+    expect(host.matches(pending)).toBe(false)
+    expect(host.matches(flash)).toBe(true)
+
+    const end = (animationName: string) =>
+      Object.assign(new Event('animationend', { bubbles: true }), { animationName })
+    host.firstElementChild!.dispatchEvent(end('ara-translated-flash'))
+    host.dispatchEvent(end('site-animation'))
+    expect(host.matches(flash)).toBe(true)
+    host.dispatchEvent(end('ara-translated-flash'))
+    expect(document.querySelector(feedback)).toBeNull()
+    text.restore()
+  },
+)
+
+it('expires a flash without an animation event and never flashes cached or rejected text', () => {
+  document.body.innerHTML = '<p>In flight</p><p>Rejected</p><p>Local label</p>'
+  const text = new InPlaceText()
+  const units = text.collect({})
+  text.beginTranslation(units[0]!)
+  text.beginTranslation(units[1]!)
+  text.fill(units[0]!, '完成')
+  text.fill(units[1]!, '')
+  text.fill(units[2]!, '本地')
+  for (const unit of units) text.endTranslation(unit)
+  expect([...document.querySelectorAll(feedback)]).toEqual([units[0]!.element])
+  expect(units[0]!.element.matches(flash)).toBe(true)
+  vi.advanceTimersByTime(300)
+  expect(document.querySelector(feedback)).toBeNull()
+})
+
+it('releases replaced or detached hosts without letting late replies clear new work', () => {
+  document.body.innerHTML = '<p>Old label</p>'
+  const text = new InPlaceText()
+  const old = text.collect({})[0]!
+  text.beginTranslation(old)
+  old.node.data = 'New label'
+  const next = text.collect({})[0]!
+  expect(old.element.matches(feedback)).toBe(false)
+  text.beginTranslation(next)
+  text.endTranslation(old)
+  expect(next.element.matches(pending)).toBe(true)
+  next.element.remove()
+  text.collect({})
+  expect(next.element.matches(feedback)).toBe(false)
+})
+
+it('clears pending and flashing hosts on pause, keeping completed translations for resume', () => {
+  document.body.innerHTML = '<p>Complete text</p><p>Remaining text</p>'
+  const text = new InPlaceText()
+  const units = text.collect({})
+  for (const unit of units) text.beginTranslation(unit)
+  text.fill(units[0]!, '已完成')
+  text.endTranslation(units[0]!)
+  text.pause()
+  expect(document.querySelector(feedback)).toBeNull()
+  expect(units[0]!.node.data).toBe('已完成')
+  const resumed = text.collect({})
+  expect(resumed.map(unit => unit.text)).toEqual(['Remaining text'])
+  text.beginTranslation(resumed[0]!)
+  text.endTranslation(units[1]!)
+  expect(resumed[0]!.element.matches(pending)).toBe(true)
+  text.restore()
+  expect(document.body.innerHTML).toBe('<p>Complete text</p><p>Remaining text</p>')
+})
+
+it('keeps only the pending hint when motion is reduced', () => {
+  vi.stubGlobal('matchMedia', (query: string) => ({ matches: query === '(prefers-reduced-motion: reduce)' }))
+  try {
+    document.body.innerHTML = '<p>Translated without a flash</p>'
+    const text = new InPlaceText()
+    const unit = text.collect({})[0]!
+    text.beginTranslation(unit)
+    expect(unit.element.matches(pending)).toBe(true)
+    text.fill(unit, '静态翻译')
+    text.endTranslation(unit)
+    expect(document.querySelector(feedback)).toBeNull()
+  } finally {
+    vi.unstubAllGlobals()
+  }
 })

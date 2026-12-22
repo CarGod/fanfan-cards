@@ -280,10 +280,13 @@ export class PageTranslator {
    * 只会让一次本可以无感的更新变成一次数据丢失。
    */
   pause(): void {
+    this.generation += 1
+    this.flushing = false
     this.watcher.stop()
-    // 排队中的那些永远等不到译文了，占位符得撤掉，不然页面上留一排「翻译中…」。
-    for (const unit of this.queue) {
-      if (!isTextUnit(unit)) clearSlot(unit.element)
+    this.inPlace.pause()
+    // 在飞的批次已不在 queue 中。撤掉所有等待中的占位，保留已经写好的译文。
+    for (const unit of this.units) {
+      if (unit.element.getAttribute(TRANSLATED_MARK) === 'pending') clearSlot(unit.element)
     }
     this.queue = []
     this.state = 'idle'
@@ -412,11 +415,12 @@ export class PageTranslator {
     const generation = this.generation
     batch = batch.filter(unit => !isTextUnit(unit) || this.inPlace.current(unit))
     if (!batch.length) return
-    for (const unit of batch) {
-      if (!isTextUnit(unit)) unit.element.after(createSlot(unit.element))
-    }
-
     try {
+      // Only active requests get a visual cue. A long page may have hundreds more queued.
+      for (const unit of batch) {
+        if (isTextUnit(unit)) this.inPlace.beginTranslation(unit)
+        else unit.element.after(createSlot(unit.element))
+      }
       const isRetryBatch = batch.some((unit) => (this.rejectedRetries.get(unit) ?? 0) > 0)
       const result = await sendMessage('page/translate', {
         texts: batch.map((unit) => unit.text),
@@ -431,6 +435,11 @@ export class PageTranslator {
         const translation = aligned[index] ?? ''
         const outcome = this.fill(unit, translation)
         if (outcome === 'rejected') {
+          // A site may remove the slot before fillSlot can clear its pending source mark.
+          if (!isTextUnit(unit)) {
+            if (unit.element.getAttribute(TRANSLATED_MARK) === 'pending') clearSlot(unit.element)
+            if (!unit.element.isConnected) return
+          }
           const retries = this.rejectedRetries.get(unit) ?? 0
           if (retries < MAX_REJECTED_RETRIES) {
             this.rejectedRetries.set(unit, retries + 1)
@@ -522,6 +531,12 @@ export class PageTranslator {
       const fatal = error instanceof AIError && (error.code === 'auth' || error.code === 'no_api_key' || error.code === 'service_unavailable')
       this.failures += 1
       if (fatal || this.failures >= MAX_FAILURES) this.stop()
+    } finally {
+      if (generation === this.generation) {
+        for (const unit of batch) {
+          if (isTextUnit(unit)) this.inPlace.endTranslation(unit)
+        }
+      }
     }
   }
 

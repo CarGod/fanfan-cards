@@ -34,7 +34,9 @@ const STYLE_ID = 'fanfan-page-translation-style'
 // The highlighter measures the page when active. Otherwise the shadow host holds its tone.
 const dark = `:is([data-fanfan-backdrop="dark"], :has(> #${CONTENT_HOST_ID}[data-page-tone="dark"]))`
 const winter = `html:has(> #${CONTENT_HOST_ID}[data-edition="christmas"])`
-const marks = `:is(.${HOVER_CLASS}, .${TRANSLATION_CLASS})`
+const translating = '[data-ara-translating="1"]'
+const flash = '[data-ara-translated-flash="1"]'
+const marks = `:is(.${HOVER_CLASS}, .${TRANSLATION_CLASS}, ${translating}, ${flash})`
 const active = `:is(.${TRANSLATION_CLASS}:hover, .${HOVER_CLASS} + .${TRANSLATION_CLASS})`
 
 // Keep the 10px marker on the line endpoint, outside the text and selection.
@@ -55,24 +57,25 @@ ${marks} {
   --ara-line: rgba(212, 68, 24, 0.28);
   --ara-line-active: rgba(212, 68, 24, 0.72);
   --ara-wash: rgba(220, 76, 30, 0.04);
-  --ara-spark: #f26b3a;
+  --ara-spark: #e26a3b;
 }
 html${dark} ${marks} {
   --ara-line: rgba(242, 107, 58, 0.34);
   --ara-line-active: rgba(242, 107, 58, 0.72);
+  --ara-spark: #ff986f;
 }
 ${winter} ${marks} {
   --ara-line: rgba(31, 94, 73, 0.34);
   --ara-line-active: rgba(31, 94, 73, 0.80);
   --ara-wash: rgba(31, 94, 73, 0.045);
-  --ara-spark: #b8332a;
+  --ara-spark: #e5a94e;
   --ara-flake: ${snowflake('#b8332a', '#fff', '#c7d8cf')};
 }
 ${winter}${dark} ${marks} {
   --ara-line: rgba(67, 181, 141, 0.36);
   --ara-line-active: rgba(229, 169, 78, 0.82);
   --ara-wash: rgba(67, 181, 141, 0.06);
-  --ara-spark: #e5a94e;
+  --ara-spark: #ffd078;
   --ara-flake: ${snowflake('#e5a94e', '#161f1c', '#394d46')};
 }
 ${winter}:not([data-fanfan-translation-mode="translation-only"]) ${active}:not([data-ara-inline], .ara-translation-pending)::before {
@@ -207,6 +210,45 @@ html[data-fanfan-word-hover] * {
   background: var(--ara-wash);
 }
 
+/*
+ * In-place text belongs to the publisher. Paint inside its existing box, in
+ * a low-priority layer so a site's own artwork or animation takes precedence.
+ * Animate only our percentage, never a host's opacity or background position.
+ */
+@property --ara-travel {
+  syntax: "<percentage>";
+  inherits: false;
+  initial-value: 0%;
+}
+@keyframes ara-translating {
+  from { --ara-travel: 0%; }
+  to { --ara-travel: 100%; }
+}
+@keyframes ara-translated-flash {
+  from { --ara-travel: 42%; }
+  to { --ara-travel: 0%; }
+}
+
+@layer fanfan-translation {
+  ${translating} {
+    box-shadow: inset 0 -1px var(--ara-line);
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    ${translating} {
+      animation: ara-translating 1.15s ease-in-out infinite alternate;
+      /* Keep the rail breathing even when a site supplies its own background. */
+      box-shadow: inset 0 -1px color-mix(in srgb, var(--ara-line-active) calc(var(--ara-travel) * .5), var(--ara-line));
+      background-image:
+        radial-gradient(ellipse 23% 2px at var(--ara-travel) 100%, var(--ara-spark), transparent),
+        linear-gradient(to top, color-mix(in srgb, var(--ara-line) var(--ara-travel), transparent), transparent 5px);
+    }
+    ${flash} {
+      animation: ara-translated-flash 220ms ease-out;
+      box-shadow: inset 0 -1.5em 1.5em -1em color-mix(in srgb, var(--ara-line) var(--ara-travel), transparent);
+    }
+  }
+}
+
 .ara-translation-pending {
   min-height: 1.25em;
   animation: none;
@@ -219,14 +261,15 @@ html[data-fanfan-word-hover] * {
   width: min(46%, 16em);
   margin-block: .5em;
   border-radius: 999px;
-  background: radial-gradient(circle, var(--ara-spark) 0%, transparent 70%) left center / 9px 8px no-repeat,
-    color-mix(in srgb, var(--ara-line) 50%, transparent);
-  animation: ara-shimmer 1.4s ease-in-out infinite alternate;
+  background: radial-gradient(circle, var(--ara-spark) 30%, transparent 72%) left center / 10px 8px no-repeat,
+    linear-gradient(90deg, transparent, var(--ara-line-active), transparent) left center / 38% 100% no-repeat,
+    var(--ara-line);
+  animation: ara-shimmer 1.15s ease-in-out infinite alternate;
 }
 
 @keyframes ara-shimmer {
-  from { background-position: left center; }
-  to { background-position: right center; }
+  from { background-position: left center; opacity: .72; }
+  to { background-position: right center; opacity: 1; }
 }
 
 .${TRANSLATION_CLASS}[data-ara-inline].ara-translation-pending::after {
@@ -237,6 +280,9 @@ html[data-fanfan-word-hover] * {
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .ara-translation-pending::after {
+    background: var(--ara-line);
+  }
   .${TRANSLATION_CLASS},
   .ara-translation-pending::after {
     animation: none !important;
