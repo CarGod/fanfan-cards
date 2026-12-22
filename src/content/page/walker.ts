@@ -1,4 +1,5 @@
 import { isEditable } from '../dom/editable.ts'
+import { isXCaptionWrapper, isXNavigationFrame } from './xNavigation.ts'
 import { isProtectedIdentity } from './xIdentity.ts'
 import { CONTENT_HOST_ID } from '@/shared/constants.ts'
 import { shouldTranslateText } from '@/shared/language.ts'
@@ -222,7 +223,8 @@ const HAS_LETTER = /\p{L}/u
 
 function defaultIsHidden(element: Element): boolean {
   if (!(element instanceof HTMLElement)) return false
-  if (element.hidden || element.inert || element.getAttribute('aria-hidden') === 'true') return true
+  if (element.hidden || element.inert) return true
+  if (element.getAttribute('aria-hidden') === 'true' && !isXCaptionWrapper(element)) return true
   const style = getComputedStyle(element)
   return style.display === 'none' || style.visibility === 'hidden' ||
     style.contentVisibility === 'hidden' ||
@@ -293,7 +295,7 @@ export function isCompactRegion(element: Element): boolean {
   ) {
     return false
   }
-  if (tag === 'NAV' || ALWAYS_COMPACT_ROLES.has(role)) return true
+  if (tag === 'NAV' || ALWAYS_COMPACT_ROLES.has(role) || isXNavigationFrame(element)) return true
   if (tag === 'ASIDE' || role === 'complementary') {
     if (element.closest('article') === null) return true
     if (hasCompactContainerHint(element)) return true

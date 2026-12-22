@@ -15,6 +15,13 @@ import { unique } from '@/shared/utils.ts'
 
 const IS_MAC = /Mac|iPhone|iPad/i.test(navigator.userAgent)
 
+const PARAGRAPH_KEYS = {
+  backtick: '`',
+  alt: IS_MAC ? '⌥' : 'Alt',
+  ctrl: IS_MAC ? '⌘' : 'Ctrl',
+  shift: IS_MAC ? '⇧' : 'Shift',
+} satisfies Record<Exclude<Settings['paragraphTriggerKey'], 'off'>, string>
+
 type PageStatus = { translating?: boolean; hasVideo?: boolean; translated?: number; hits?: number }
 
 function SeasonIcon({ active }: { active: boolean }) {
@@ -80,18 +87,12 @@ export function Popup() {
   const [switching, setSwitching] = useState(false)
   // 安装前就开着的标签页里没有内容脚本；这里探一下，没人应就提示刷新，不再静默失败。
   const [needsReload, setNeedsReload] = useState(false)
-  const [shortcuts, setShortcuts] = useState<Record<string, string>>({})
-
+  // An empty binding means Chrome did not assign a key. The manifest only suggests one.
+  const [pageKey, setPageKey] = useState<string | null>(null)
   useEffect(() => {
-    // Show the binding the user actually has, not the one we suggested — they
-    // may well have changed it.
-    void chrome.commands?.getAll().then((commands) => {
-      const map: Record<string, string> = {}
-      for (const command of commands) {
-        if (command.name && command.shortcut) map[command.name] = command.shortcut
-      }
-      setShortcuts(map)
-    })
+    void chrome.commands?.getAll().then(commands => {
+      setPageKey(commands.find(command => command.name === 'translate-page')?.shortcut?.trim() ?? '')
+    }).catch(() => setPageKey(null))
   }, [])
 
   useEffect(() => {
@@ -178,7 +179,12 @@ export function Popup() {
     { value: 'translationOnly', label: t('popup.translation') },
   ] as const
   const unavailable = tabId === null || needsReload || switching
-  const shortcut = shortcuts['translate-page']
+  const paragraphKey = settings.paragraphTriggerKey === 'off' ? null : PARAGRAPH_KEYS[settings.paragraphTriggerKey]
+  const backtick = settings.paragraphTriggerKey === 'backtick'
+  const paragraphLabel = backtick ? `${paragraphKey} ${t('popup.shortcut.backtick')}` : paragraphKey
+  // Keep the full browser binding in the tooltip and use familiar keycap names in the row.
+  const compactPageKey = pageKey?.replace(/Page ?Down/i, 'PgDn').replace(/Page ?Up/i, 'PgUp')
+  const suggestedKey = t('options.shortcut.default', { keys: IS_MAC ? '⌥A' : 'Alt+A' })
   return (
     <div className="popup" lang={language}>
       {christmas && <div aria-hidden="true" className="popup-scenery">
@@ -235,7 +241,6 @@ export function Popup() {
             </> : t('popup.action.translate')}</strong>
             <small title={host}>{host || t('popup.site.unsupported')}</small>
           </span>
-          {shortcut && !translating && <kbd className="key-hint">{shortcut}</kbd>}
           <span className="toggle" data-on={translating} aria-hidden="true" />
         </button>
         {translating && <div className="popup-modes">
@@ -243,6 +248,25 @@ export function Popup() {
             onChange={translationMode => void update({ translationMode })} />
           <button className="btn btn-sm" onClick={togglePageTranslation} disabled={unavailable}>{t('popup.action.restore')}</button>
         </div>}
+        <div className="popup-shortcuts">
+          <button className="popup-page-key"
+            title={`${t('options.shortcut.translate_page')} · ${pageKey || suggestedKey} · ${t('options.shortcut.open_chrome')}`}
+            onClick={() => void chrome.tabs.create({ url: 'chrome://extensions/shortcuts' })}>
+            {t('popup.shortcut.page')}
+            {pageKey ? <kbd className="key-hint" aria-label={pageKey}>{compactPageKey}</kbd> : (
+              <span>{pageKey === null ? t('popup.shortcut.check') : `${t('options.shortcut.unset')} · ${suggestedKey}`}</span>
+            )}
+          </button>
+          <span className="popup-paragraph-key" title={paragraphLabel
+            ? t('popup.paragraph.hint', { key: paragraphLabel }) : t('popup.paragraph.off')}>
+            {paragraphLabel ? <>
+              {t('popup.shortcut.hover')}
+              <kbd className="key-hint" aria-label={paragraphLabel}>
+                {paragraphKey}{backtick && <span> {t('popup.shortcut.backtick')}</span>}
+              </kbd>
+            </> : `${t('popup.paragraph.title')} · ${t('common.off')}`}
+          </span>
+        </div>
       </section>
       <section className="popup-group">
         <div>{t('popup.reading')}

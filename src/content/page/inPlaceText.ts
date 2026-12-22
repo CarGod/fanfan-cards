@@ -1,6 +1,7 @@
 import { conformLineShape, isRedundantTranslation, repairOmissions, shouldTranslateText } from '@/shared/language.ts'
 import { isContaminatedTranslation } from '@/shared/translationGuard.ts'
 import { textFromNodes, visitPageText, type TranslationUnit, type WalkOptions } from './walker.ts'
+import { isXIdentity } from './xIdentity.ts'
 import type { FillResult } from './slot.ts'
 
 import { ORIGINAL_TEXT_ATTR, OriginalTooltip } from './originalTooltip.ts'
@@ -69,6 +70,7 @@ export class InPlaceText {
   current(unit: TextUnit): boolean {
     return this.units.get(unit.node) === unit && unit.node.isConnected &&
       unit.node.parentElement === unit.element && unit.node.data === (unit.applied ?? unit.original) &&
+      !isXIdentity(unit.element) &&
       !unit.element.closest('[contenteditable]:not([contenteditable="false"]), [translate="no"], .notranslate')
   }
 

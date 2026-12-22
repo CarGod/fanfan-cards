@@ -10,6 +10,7 @@ import {
 } from './walker.ts'
 import { clearAllSlots, clearSlot, createSlot, fillSlot, sweepOrphanSlots } from './slot.ts'
 import { InPlaceText, type TextUnit } from './inPlaceText.ts'
+import { xNavigationTranslation } from './xNavigation.ts'
 import { LineRetryBudget } from './lineRetry.ts'
 import { ChangeWatcher } from './watcher.ts'
 import { noteOrphanError } from '@/shared/extensionContext.ts'
@@ -223,7 +224,7 @@ export class PageTranslator {
      * queueing costs the same requests in a better order — what you are looking
      * at is still translated first, and the rest is ready before you get there.
      */
-    for (const unit of units) this.enqueue(unit, true)
+    this.enqueueAll(units, true)
     this.watchForNewContent()
     void this.flush()
   }
@@ -252,7 +253,7 @@ export class PageTranslator {
   private absorbNewUnits(): void {
     if (this.state !== 'running') return
     if (this.translationOnly) {
-      for (const unit of this.inPlace.collect({ ...this.walkOptions, range: 'all' })) this.enqueue(unit)
+      this.enqueueAll(this.inPlace.collect({ ...this.walkOptions, range: 'all' }))
       void this.flush()
       return
     }
@@ -267,8 +268,7 @@ export class PageTranslator {
     })
     if (freshProse.length === 0 && freshCompact.length === 0) return
     this.units = [...this.units, ...freshProse]
-    for (const unit of freshProse) this.enqueue(unit)
-    for (const unit of freshCompact) this.enqueue(unit)
+    this.enqueueAll([...freshProse, ...freshCompact])
     void this.flush()
   }
 
@@ -314,9 +314,21 @@ export class PageTranslator {
     this.emit()
   }
 
+  private enqueueAll(units: PageUnit[], reuseModeResults = false): void {
+    const previous = this.done
+    for (const unit of units) this.enqueue(unit, reuseModeResults)
+    // Local labels and cached mode switches can finish without a network batch.
+    if (this.done !== previous) this.emit()
+  }
+
   private enqueue(unit: PageUnit, reuseModeResults = false): void {
     if (isTextUnit(unit)) {
       if (!this.inPlace.current(unit)) return
+      const label = xNavigationTranslation(unit.element, unit.text, this.walkOptions.targetLanguage)
+      if (label && this.inPlace.fill(unit, label) === 'filled') {
+        this.done += 1
+        return
+      }
     } else {
       if (unit.element.hasAttribute(TRANSLATED_MARK)) return
       unit.element.setAttribute(TRANSLATED_MARK, 'pending')

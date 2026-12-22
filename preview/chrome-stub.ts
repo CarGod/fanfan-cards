@@ -50,7 +50,7 @@ const listeners = new Set<(message: unknown) => void>()
 const params = new URLSearchParams(location.search)
 let translating = params.has('translated')
 const stub = {
-  commands: { getAll: async () => [{ name: 'translate-page', shortcut: '⌥A' }] },
+  commands: { getAll: async () => [{ name: 'translate-page', shortcut: params.get('shortcut') ?? '⌥A' }] },
   runtime: {
     id: 'preview',
     getManifest: () => ({ version: '3.0.0' }),

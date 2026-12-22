@@ -10,6 +10,7 @@ const r = (p: string) => fileURLToPath(new URL(p, import.meta.url))
  */
 export default defineConfig({
   root: r('./preview'),
+  publicDir: r('./public'),
   plugins: [react()],
   resolve: { alias: { '@': r('./src') } },
   server: { port: 5199, strictPort: true },

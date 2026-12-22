@@ -137,6 +137,41 @@
   animation: pulse 1.8s ease-in-out infinite alternate;
 }
 @keyframes pulse { to { opacity: .5; } }
+.popup-shortcuts, .popup-page-key, .popup-paragraph-key {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  font-size: 11px;
+  color: var(--text-soft);
+}
+.popup-shortcuts {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+  justify-content: space-between;
+}
+.popup-page-key {
+  min-width: 0;
+  padding: 0;
+  border: none;
+  background: transparent;
+}
+.popup-paragraph-key {
+  container: paragraph / inline-size;
+  flex: 1;
+  min-width: 140px;
+  justify-content: flex-end;
+}
+.popup-paragraph-key .key-hint { min-width: 24px; text-align: center; }
+@container paragraph (width < 190px) {
+  .popup[lang="en"] .key-hint span { display: none; }
+  /* Keep the lone backtick legible when the full key name won't fit. */
+  .popup[lang="en"] .key-hint:has(span) { font-size: 16px; line-height: 13px; }
+}
+.popup-page-key:hover { color: var(--primary-ink); text-decoration: underline; }
+.popup-page-key span { font-size: 10.5px; }
+.popup-page-key :is(kbd, span) { overflow: hidden; text-overflow: ellipsis; }
 .key-hint {
   font: 600 10.5px var(--font-mono);
   padding: 2px 5px;
@@ -145,8 +180,6 @@
   border-radius: 5px;
   background: var(--surface-soft);
   color: var(--text-soft);
-  max-width: 86px;
-  overflow-wrap: anywhere;
 }
 .popup-modes {
   margin-top: 8px;

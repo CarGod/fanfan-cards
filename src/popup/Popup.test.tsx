@@ -21,7 +21,7 @@ let root: Root
 
 function setupChrome(options: {
   translating: boolean
-  shortcut?: string
+  shortcut?: string | undefined
   pingFails?: boolean
   tabId?: number | null
   live?: boolean
@@ -41,7 +41,7 @@ function setupChrome(options: {
     },
     commands: {
       getAll: vi.fn(async () =>
-        options.shortcut ? [{ name: 'translate-page', shortcut: options.shortcut }] : [],
+        options.shortcut !== undefined ? [{ name: 'translate-page', shortcut: options.shortcut }] : [],
       ),
     },
     tabs: {
@@ -110,9 +110,57 @@ describe('Popup controls', () => {
     expect(hero.textContent).toContain('翻译整页')
     expect(hero.getAttribute('aria-pressed')).toBe('false')
     expect(hero.disabled).toBe(false)
-    expect(hero.querySelector('.key-hint')?.textContent).toBe('⌥A')
+    expect(container.querySelector('.popup-page-key kbd')?.textContent).toBe('⌥A')
+    expect(container.querySelector('.popup-paragraph-key')?.textContent).toContain('悬停段落 +')
+    expect(container.querySelector('.popup-paragraph-key kbd')?.textContent).toContain('`')
     expect(container.querySelector('.popup-hero[data-active=true], .popup-modes, select')).toBeNull()
     expect([...container.querySelectorAll('.btn-primary')]).toEqual([button('.popup-pulse .btn-primary')])
+  })
+
+  it('keeps custom page and paragraph shortcuts visible during translation and after restore', async () => {
+    setupChrome({ translating: true, live: true, shortcut: 'Ctrl+Shift+T' })
+    await saveSettings({ paragraphTriggerKey: 'shift' })
+    await renderPopup()
+    const keys = () => Array.from(container.querySelectorAll('.popup-shortcuts kbd'), el => el.textContent)
+    expect(keys()).toEqual(['Ctrl+Shift+T', 'Shift'])
+    await act(async () => button('.popup-modes .btn').click())
+    expect(keys()).toEqual(['Ctrl+Shift+T', 'Shift'])
+    await act(async () => { await saveSettings({ paragraphTriggerKey: 'ctrl' }) })
+    expect(keys()).toEqual(['Ctrl+Shift+T', 'Ctrl'])
+    await act(async () => { await saveSettings({ paragraphTriggerKey: 'off' }) })
+    expect(keys()).toEqual(['Ctrl+Shift+T'])
+    expect(container.querySelector('.popup-paragraph-key')?.textContent).toBe('整段翻译 · 关闭')
+  })
+
+  it.each(['', undefined])('distinguishes an unassigned page command (%s) from the paragraph trigger', async shortcut => {
+    setLanguage('en')
+    setupChrome({ translating: false, shortcut })
+    await saveSettings({ paragraphTriggerKey: 'alt', themeEdition: 'christmas' })
+    await renderPopup()
+    const page = button('.popup-page-key')
+    expect(page.textContent).toContain('Not set')
+    expect(page.textContent).toContain('Default Alt+A')
+    expect(page.querySelector('kbd')).toBeNull()
+    expect(container.querySelector('.popup-paragraph-key')?.textContent).toContain('Hover paragraph +')
+    expect(container.querySelector('.popup-paragraph-key kbd')?.textContent).toBe('Alt')
+    await act(async () => page.click())
+    expect(chrome.tabs.create).toHaveBeenCalledWith({ url: 'chrome://extensions/shortcuts' })
+  })
+
+  it('uses compact labels for long bindings without losing the full browser shortcut', async () => {
+    setLanguage('en')
+    setupChrome({ translating: true, shortcut: 'Ctrl+Shift+PageDown' })
+    await renderPopup()
+    expect(button('.popup-page-key').title).toContain('Ctrl+Shift+PageDown')
+    expect(container.querySelector('.popup-page-key kbd')?.textContent).toBe('Ctrl+Shift+PgDn')
+  })
+
+  it('still shows the paragraph trigger when the commands API fails', async () => {
+    setupChrome({ translating: false })
+    vi.mocked(chrome.commands.getAll).mockRejectedValueOnce(new Error('unavailable'))
+    await renderPopup()
+    expect(button('.popup-page-key').textContent).toContain('查看快捷键')
+    expect(container.querySelector('.popup-paragraph-key kbd')?.textContent).toContain('反引号')
   })
 
   it('shows the live page status, supports translation mode changes and restores in place', async () => {

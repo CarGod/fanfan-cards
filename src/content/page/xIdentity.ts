@@ -1,8 +1,11 @@
+import { X_HOST, isXNavigationLink } from './xNavigation.ts'
+
 /** X identity labels are UI metadata, even when a display name is a sentence. */
-const X_HOST = /^(?:www\.|mobile\.)?(?:x\.com|twitter\.com)$/i
 const IDENTITY =
   '[data-testid="User-Name"], [data-testid="UserName"], ' +
-  '[data-testid="SideNav_AccountSwitcher_Button"], [data-testid="TypeaheadUser"]'
+  '[data-testid="SideNav_AccountSwitcher_Button"], [data-testid="TypeaheadUser"], ' +
+  '[data-app-frame-nav] button[aria-label="Account menu"], ' +
+  '[data-app-frame-nav] button[aria-haspopup="menu"]:has(.x-avatar)'
 // Live cards have no profile link: only the row directly holding an avatar is identity.
 const LIVE_IDENTITY = '[data-testid="sidebarColumn"] button div:has(> [data-testid^="UserAvatar-Container-"])'
 const PROSE = '[data-testid="tweetText"], [data-testid="UserDescription"], p, blockquote'
@@ -22,15 +25,17 @@ export function isXIdentity(element: Element): boolean {
   if (element.closest('[data-testid="AppTabBar_Profile_Link"]')) return false
   if (element.closest(LIVE_IDENTITY)) return true
   const link = element.closest('a[href]')
-  if (!link) return false
+  if (!link || isXNavigationLink(link)) return false
+  // Author rows can split @ and the name into separate Text nodes. Prefer
+  // their explicit context over the route heuristic, even for e.g. /grok.
+  const inAuthorRow = !!link.closest('article [data-anchor-to-hovered-child]')
   // Sidebar bios lack UserDescription; keep their inline @mentions too.
-  // Standalone handles are already rejected by the language filter.
-  if (/^@[a-zA-Z0-9_]{1,15}$/.test(link.textContent?.trim() ?? '')) return false
+  if (/^@[a-zA-Z0-9_]{1,15}$/.test(link.textContent?.trim() ?? '')) return inAuthorRow
   try {
     const url = new URL(link.getAttribute('href')!, location.href)
     if (!X_HOST.test(url.hostname)) return false
     const match = /^\/([a-zA-Z0-9_]{1,15})\/?$/.exec(url.pathname)
-    return !!match && !RESERVED_ROUTES.has(match[1]!.toLowerCase())
+    return !!match && (inAuthorRow || !RESERVED_ROUTES.has(match[1]!.toLowerCase()))
   } catch {
     return false
   }
