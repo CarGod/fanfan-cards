@@ -82,15 +82,6 @@
   font-size: 11.5px;
   font-weight: 600;
 }
-.ff-xmas-update-banner::before {
-  content: '';
-  position: absolute;
-  inset: 0 0 auto;
-  height: 6px;
-  background: url('/christmas-assets/snow-cap-edge.svg') center top / 100% 100% no-repeat;
-  pointer-events: none;
-  user-select: none;
-}
 .ff-xmas-update-banner .icon-btn { width: 20px; height: 20px; color: inherit; }
 .ff-xmas-update-banner .icon-btn:hover { background: rgb(255 255 255 / 15%); }
 .ff-xmas-banner-cta {
@@ -207,7 +198,7 @@
 .popup-scenery .ff-snow-cap {
   inset: 0 0 auto;
   height: 14px;
-  background: url('/christmas-assets/snow-cap-edge.svg') center top / 100% 100% no-repeat;
+  background: url('/christmas-assets/snow-cap-edge.svg') left top / 220px auto repeat-x;
   z-index: 4;
 }
 .popup-scenery .ff-holly-corner {

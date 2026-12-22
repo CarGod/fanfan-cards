@@ -818,7 +818,9 @@ button[data-playing="true"] path:last-child { animation-delay: 450ms; }
   height: var(--roof-height);
   border-radius: 16px 16px 0 0;
   background-image: var(--xmas-asset-snow-edge);
-  background-size: 100% 100%;
+  background-position: left top;
+  background-size: 220px auto;
+  background-repeat: repeat-x;
 }
 
 :host([data-edition="christmas"]) .ff-holly-corner {
