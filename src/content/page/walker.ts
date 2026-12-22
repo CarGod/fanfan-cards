@@ -1,5 +1,5 @@
 import { isEditable } from '../dom/editable.ts'
-import { isXIdentity } from './xIdentity.ts'
+import { isProtectedIdentity } from './xIdentity.ts'
 import { CONTENT_HOST_ID } from '@/shared/constants.ts'
 import { shouldTranslateText } from '@/shared/language.ts'
 
@@ -121,14 +121,55 @@ const SEMANTIC_TEXT_ROLES = new Set(['paragraph', 'heading', 'blockquote', 'list
 const PRIORITY_TEXT_BLOCK_SELECTOR = '[data-testid="tweetText"]'
 
 /**
- * Chrome that is not the article.
+ * Low-value boilerplate chrome skipped when `range === 'content'` in bilingual mode.
  *
- * Following read-frog: these are ignored only in "content" range, and only when
- * they are not inside an `<article>` or `<main>` — sites do put real content in
- * a `<header>` inside an article, and skipping that would lose the headline.
+ * Navigation, sidebars and site headers are deliberately NOT skipped here:
+ * users expect directory trees and menus to be translated too, and bilingual
+ * mode renders those compact regions in-place (with the original kept on hover)
+ * so narrow sidebars never deform.
  */
-const CHROME_TAGS = new Set(['NAV', 'HEADER', 'FOOTER', 'ASIDE'])
-const CHROME_ROLES = new Set(['navigation', 'banner', 'contentinfo', 'search', 'toolbar'])
+const BOILERPLATE_CHROME_TAGS = new Set(['FOOTER'])
+const BOILERPLATE_CHROME_ROLES = new Set(['contentinfo', 'search', 'toolbar'])
+
+/**
+ * Navigation, directory and interactive chrome regions whose layout breaks if
+ * a bilingual two-line slot is inserted next to every item.
+ */
+const ALWAYS_COMPACT_ROLES = new Set([
+  'navigation',
+  'menu',
+  'menubar',
+  'tablist',
+  'tree',
+  'toolbar',
+  'search',
+  'menuitem',
+  'menuitemcheckbox',
+  'menuitemradio',
+  'tab',
+  'treeitem',
+])
+const NON_COMPACT_TAGS = new Set([
+  'HTML',
+  'BODY',
+  'MAIN',
+  'ARTICLE',
+  'P',
+  'BLOCKQUOTE',
+  'H1',
+  'H2',
+  'H3',
+  'H4',
+  'H5',
+  'H6',
+])
+const COMPACT_CONTAINER_TOKEN =
+  /(?:^|[-_\s])(?:sidebar|sidenav|side-nav|side-bar|side-menu|sidemenu|left-menu|right-menu|toc|table-of-contents|navbar|nav-bar|nav-menu|nav-list|nav-tree|navigation|menu-list|menu-tree|breadcrumb|breadcrumbs|menubar|menu-bar|drawer|app-bar|topbar|top-bar|left-nav|right-nav)(?:$|[-_\s])/i
+const LAYOUT_WRAPPER_TOKEN =
+  /(?:^|[-_\s])(?:has|with|no|without)-(?:sidebar|sidenav|navbar|toc|drawer)|(?:sidebar|nav|drawer)-(?:layout|wrapper|container|page|shell|app|root|body|open|closed|collapsed|expanded|visible|hidden|active)/i
+const COMPACT_ARIA_LABEL =
+  /\b(?:sidebar|table of contents|on this page|navigation|breadcrumb|menu)\b|目录|导航/i
+const CODE_EDITOR_CLASSES = ['CodeMirror', 'cm-editor', 'monaco-editor', 'ace_editor']
 
 /** Screen-reader-only text is invisible; a translation under it would be too. */
 const HIDDEN_CLASSES = ['sr-only', 'visually-hidden', 'screen-reader-text']
@@ -138,7 +179,8 @@ const HIDDEN_CLASSES = ['sr-only', 'visually-hidden', 'screen-reader-text']
  * Translating one turns an icon into mojibake — read-frog's lesson, and it
  * costs one font-family check to avoid.
  */
-const ICON_FONTS = /material icons|material symbols|font awesome|fontawesome|google symbols/i
+const ICON_FONTS =
+  /material icons|material symbols|font awesome|fontawesome|google symbols|icomoon|codicon|iconfont|remixicon|bootstrap-icons|ionicons|tabler-icons/i
 
 export const TRANSLATION_CLASS = 'ara-translation'
 /**
@@ -156,10 +198,14 @@ export const TRANSLATED_MARK = 'data-ara-translated'
 export type TranslationRange = 'content' | 'all'
 
 export interface WalkOptions {
-  /** `content` skips nav/header/footer chrome outside the article. */
+  /** `content` skips footer/search/toolbar boilerplate outside the article. */
   range?: TranslationRange
   /** Language the reader wants; drives "is this already in my language". */
   targetLanguage?: string
+  /** Skip compact navigation/sidebar/chrome regions (used by bilingual prose collection). */
+  skipCompact?: boolean
+  /** Only visit text inside compact navigation/sidebar/chrome regions. */
+  compactOnly?: boolean
   /** Injected for testability. */
   fontFamilyOf?: (element: Element) => string
   /** True when the element is not rendered. Injected for testability. */
@@ -206,6 +252,65 @@ function hasHiddenClass(element: Element): boolean {
   return HIDDEN_CLASSES.some((name) => element.classList.contains(name))
 }
 
+function isCodeContainer(element: Element): boolean {
+  return (
+    element.getAttribute('role') === 'code' ||
+    CODE_EDITOR_CLASSES.some((name) => element.classList.contains(name))
+  )
+}
+
+function splitCamel(value: string): string {
+  return value.replace(/([a-z])([A-Z])/g, '$1-$2')
+}
+
+function hasCompactContainerHint(element: Element): boolean {
+  const label = element.getAttribute('aria-label') ?? ''
+  if (label && COMPACT_ARIA_LABEL.test(label)) return true
+  const raw = [
+    element.id,
+    typeof element.className === 'string' ? element.className : '',
+    element.getAttribute('data-testid') ?? '',
+  ]
+    .filter(Boolean)
+    .join(' ')
+  if (!raw) return false
+  const normalized = splitCamel(raw)
+  return COMPACT_CONTAINER_TOKEN.test(normalized) && !LAYOUT_WRAPPER_TOKEN.test(normalized)
+}
+
+/**
+ * True when an element is a navigation/sidebar/chrome region or compact UI
+ * control that should translate in-place instead of receiving a bilingual
+ * sibling block (which would wrap or overflow narrow menus and toolbars).
+ */
+export function isCompactRegion(element: Element): boolean {
+  const tag = element.tagName
+  const role = element.getAttribute('role') ?? ''
+  if (
+    NON_COMPACT_TAGS.has(tag) ||
+    role === 'main' ||
+    element.getAttribute('data-testid') === 'tweetText'
+  ) {
+    return false
+  }
+  if (tag === 'NAV' || ALWAYS_COMPACT_ROLES.has(role)) return true
+  if (tag === 'ASIDE' || role === 'complementary') {
+    if (element.closest('article') === null) return true
+    if (hasCompactContainerHint(element)) return true
+    return element.querySelector('nav') !== null && element.querySelector('p') === null
+  }
+  if (tag === 'HEADER' || tag === 'FOOTER' || role === 'banner' || role === 'contentinfo') {
+    return !isInsideContentContainer(element)
+  }
+  if (tag === 'BUTTON' || role === 'button') {
+    return element.querySelector('p, blockquote, article, h1, h2, h3, h4, h5, h6') === null
+  }
+  if (hasCompactContainerHint(element)) {
+    return element.querySelector('main, article, [role="main"]') === null
+  }
+  return false
+}
+
 /*
  * "Already translated" is state, not policy.
  *
@@ -228,15 +333,16 @@ interface SkipContext {
 /** Ordered cheapest-first; the style read is last because it forces layout. */
 function isSkippable(element: Element, context: SkipContext): boolean {
   if (!(element instanceof HTMLElement) || SKIP_TAGS.has(element.tagName) ||
-    isEditable(element) || isOptedOut(element) || isXIdentity(element)) return true
+    isCodeContainer(element) || isEditable(element) || isOptedOut(element) ||
+    isProtectedIdentity(element)) return true
   if (!context.allowTranslated && element.hasAttribute(TRANSLATED_MARK)) return true
   if (hasHiddenClass(element)) return true
 
   if (context.range === 'content') {
-    const isChrome =
-      CHROME_TAGS.has(element.tagName) ||
-      CHROME_ROLES.has(element.getAttribute('role') ?? '')
-    if (isChrome && !isInsideContentContainer(element)) return true
+    const isBoilerplate =
+      BOILERPLATE_CHROME_TAGS.has(element.tagName) ||
+      BOILERPLATE_CHROME_ROLES.has(element.getAttribute('role') ?? '')
+    if (isBoilerplate && !isInsideContentContainer(element)) return true
   }
 
   if (context.isHidden(element)) return true
@@ -271,8 +377,9 @@ export function textFromNodes(nodes: Iterable<Node>): string {
     }
     if (node.nodeType !== Node.ELEMENT_NODE) return ''
     const element = node as Element
-    if (SKIP_TAGS.has(element.tagName) || isOptedOut(element) || hasHiddenClass(element) ||
-      element.getAttribute('aria-hidden') === 'true' || isXIdentity(element)) return ''
+    if (SKIP_TAGS.has(element.tagName) || isCodeContainer(element) || isOptedOut(element) ||
+      hasHiddenClass(element) || element.getAttribute('aria-hidden') === 'true' ||
+      isProtectedIdentity(element)) return ''
     if (element.tagName === 'BR') return '\n'
     return [...element.childNodes].map(inlineText).join('')
   }
@@ -455,14 +562,19 @@ function walkContext(options: WalkOptions): SkipContext {
 /** Walk text in its actual container, including inline links and button labels. */
 export function visitPageText(root: Element, options: WalkOptions, visit: (node: Text) => void): void {
   const context = walkContext(options)
-  const walk = (element: Element) => {
+  const compactOnly = options.compactOnly === true
+  const walk = (element: Element, insideCompact: boolean) => {
     if (isSkippable(element, context)) return
+    const inCompact = insideCompact || isCompactRegion(element)
     for (const child of element.childNodes) {
-      if (child instanceof Text) visit(child)
-      else if (child instanceof Element) walk(child)
+      if (child instanceof Text) {
+        if (!compactOnly || inCompact) visit(child)
+      } else if (child instanceof Element) {
+        walk(child, inCompact)
+      }
     }
   }
-  walk(root)
+  walk(root, false)
 }
 
 /**
@@ -474,6 +586,7 @@ export function visitPageText(root: Element, options: WalkOptions, visit: (node:
  */
 export function collectUnits(root: Element, options: WalkOptions = {}): TranslationUnit[] {
   const context = walkContext(options)
+  const skipCompact = options.skipCompact === true
   const heightOf = options.heightOf ?? ((el: Element) => el.getBoundingClientRect().height)
   const viewportHeight = options.viewportHeight ?? (typeof window === 'undefined' ? 800 : window.innerHeight)
   const minLength = options.minLength ?? 2
@@ -484,10 +597,14 @@ export function collectUnits(root: Element, options: WalkOptions = {}): Translat
 
   const visit = (element: Element, depth: number) => {
     if (depth > 40 || isSkippable(element, context)) return
+    if (skipCompact && isCompactRegion(element)) return
 
     const text = directText(element)
     const blockChildren = [...element.children].filter(
-      (child) => !INLINE_TAGS.has(child.tagName) && !isSkippable(child, context),
+      (child) =>
+        !INLINE_TAGS.has(child.tagName) &&
+        !isSkippable(child, context) &&
+        !(skipCompact && isCompactRegion(child)),
     )
 
     const segments = visualParagraphs(element)

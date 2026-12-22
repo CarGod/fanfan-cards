@@ -75,11 +75,38 @@ describe('shouldTranslateText', () => {
 
   it('skips handles, domains, URLs and model names', () => {
     expect(shouldTranslateText('@BytePlusGlobal', zh)).toBe(false)
+    expect(shouldTranslateText('@alice@mastodon.social', zh)).toBe(false)
+    expect(shouldTranslateText('· @eladgil', zh)).toBe(false)
+    expect(shouldTranslateText('(@eladgil)', zh)).toBe(false)
+    expect(shouldTranslateText('u/spez', zh)).toBe(false)
+    expect(shouldTranslateText('r/programming', zh)).toBe(false)
     expect(shouldTranslateText('Arena.ai', zh)).toBe(false)
+    expect(shouldTranslateText('naruto.my', zh)).toBe(false)
+    expect(shouldTranslateText('very-long-subdomain.example-organization.co.uk', zh)).toBe(false)
+    expect(shouldTranslateText('user.name@long-organization-domain.example.com', zh)).toBe(false)
     expect(shouldTranslateText('MiniMax-H3', zh)).toBe(false)
     expect(shouldTranslateText('https://arena.ai/jobs', zh)).toBe(false)
     expect(shouldTranslateText('nopia31.booth.pm/items/7726034/very-long-product-slug', zh)).toBe(false)
     expect(shouldTranslateText('#1', zh)).toBe(false)
+  })
+
+  it('skips compact time, counter, size and version badges while keeping real labels', () => {
+    expect(shouldTranslateText('2h', zh)).toBe(false)
+    expect(shouldTranslateText('· 2h', zh)).toBe(false)
+    expect(shouldTranslateText('• 5m', zh)).toBe(false)
+    expect(shouldTranslateText('1.4K', zh)).toBe(false)
+    expect(shouldTranslateText('1.4 K', zh)).toBe(false)
+    expect(shouldTranslateText('12:30 PM', zh)).toBe(false)
+    expect(shouldTranslateText('20:00 UTC', zh)).toBe(false)
+    expect(shouldTranslateText('256 MB', zh)).toBe(false)
+    expect(shouldTranslateText('v 2.6.7', zh)).toBe(false)
+
+    expect(shouldTranslateText('Danh Mục', zh)).toBe(true)
+    expect(shouldTranslateText('Trang Chủ', zh)).toBe(true)
+    expect(shouldTranslateText('Hướng Dẫn', zh)).toBe(true)
+    expect(shouldTranslateText('Chapter 2', zh)).toBe(true)
+    expect(shouldTranslateText('3 days ago', zh)).toBe(true)
+    expect(shouldTranslateText('100% Free', zh)).toBe(true)
   })
 
   it('skips fragments with nothing to translate', () => {

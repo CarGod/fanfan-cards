@@ -3,17 +3,33 @@ import { isContaminatedTranslation } from '@/shared/translationGuard.ts'
 import { textFromNodes, visitPageText, type TranslationUnit, type WalkOptions } from './walker.ts'
 import type { FillResult } from './slot.ts'
 
+export const ORIGINAL_TEXT_ATTR = 'data-ara-original'
+
+export interface InPlaceCollectOptions extends WalkOptions {
+  /** Keep original text in `title` (if absent) and `data-ara-original` for compact bilingual mode. */
+  preserveOriginalTooltip?: boolean
+}
+
 export interface TextUnit extends TranslationUnit {
   node: Text
   original: string
   applied?: string
+  preserveOriginalTooltip?: boolean
+}
+
+interface TooltipSnapshot {
+  units: Map<Text, string>
+  hadTitle: boolean
+  prevTitle: string | null
+  prevOriginal: string | null
 }
 
 /** A run owns only the character data it last wrote. Framework updates take precedence. */
 export class InPlaceText {
   private units = new Map<Text, TextUnit>()
+  private tooltips = new Map<Element, TooltipSnapshot>()
 
-  collect(options: WalkOptions): TextUnit[] {
+  collect(options: InPlaceCollectOptions): TextUnit[] {
     const fresh: TextUnit[] = []
     const visible = new Set<Text>()
     visitPageText(document.body, options, (node) => {
@@ -28,7 +44,13 @@ export class InPlaceText {
       if (!original.trim()) return
       const text = textFromNodes([node])
       if (text.length < 2 || !shouldTranslateText(text, options.targetLanguage ?? 'zh-CN')) return
-      const unit = { element: node.parentElement!, node, original, text }
+      const unit: TextUnit = {
+        element: node.parentElement!,
+        node,
+        original,
+        text,
+        ...(options.preserveOriginalTooltip ? { preserveOriginalTooltip: true } : {}),
+      }
       this.units.set(node, unit)
       fresh.push(unit)
       visible.add(node)
@@ -63,6 +85,7 @@ export class InPlaceText {
     const leading = unit.original.length - unit.original.trimStart().length
     unit.applied = unit.original.slice(0, leading) + result + unit.original.slice(unit.original.trimEnd().length)
     unit.node.data = unit.applied
+    if (unit.preserveOriginalTooltip) this.attachTooltip(unit)
     return shaped === null ? 'line-shape-lost' : 'filled'
   }
 
@@ -70,8 +93,42 @@ export class InPlaceText {
     for (const unit of this.units.values()) this.release(unit)
   }
 
+  private attachTooltip(unit: TextUnit): void {
+    let snapshot = this.tooltips.get(unit.element)
+    if (!snapshot) {
+      snapshot = {
+        units: new Map(),
+        hadTitle: unit.element.hasAttribute('title'),
+        prevTitle: unit.element.getAttribute('title'),
+        prevOriginal: unit.element.getAttribute(ORIGINAL_TEXT_ATTR),
+      }
+      this.tooltips.set(unit.element, snapshot)
+    }
+    snapshot.units.set(unit.node, unit.text)
+    const combined = [...snapshot.units.values()].join(' ')
+    unit.element.setAttribute(ORIGINAL_TEXT_ATTR, combined)
+    if (!snapshot.hadTitle) unit.element.setAttribute('title', combined)
+  }
+
+  private detachTooltip(unit: TextUnit): void {
+    const snapshot = this.tooltips.get(unit.element)
+    if (!snapshot || !snapshot.units.delete(unit.node)) return
+    if (snapshot.units.size > 0) {
+      const combined = [...snapshot.units.values()].join(' ')
+      unit.element.setAttribute(ORIGINAL_TEXT_ATTR, combined)
+      if (!snapshot.hadTitle) unit.element.setAttribute('title', combined)
+      return
+    }
+    if (snapshot.hadTitle) unit.element.setAttribute('title', snapshot.prevTitle ?? '')
+    else unit.element.removeAttribute('title')
+    if (snapshot.prevOriginal !== null) unit.element.setAttribute(ORIGINAL_TEXT_ATTR, snapshot.prevOriginal)
+    else unit.element.removeAttribute(ORIGINAL_TEXT_ATTR)
+    this.tooltips.delete(unit.element)
+  }
+
   private release(unit: TextUnit): void {
     if (unit.applied !== undefined && unit.node.data === unit.applied) unit.node.data = unit.original
+    this.detachTooltip(unit)
     this.units.delete(unit.node)
   }
 }

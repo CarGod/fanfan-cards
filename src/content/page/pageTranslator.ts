@@ -99,7 +99,7 @@ export class PageTranslator {
       sweepOrphanSlots()
       this.absorbNewUnits()
     },
-    (node) => this.translationOnly && this.inPlace.isOwnWrite(node),
+    (node) => this.inPlace.isOwnWrite(node),
   )
   private readonly lineRetries = new LineRetryBudget()
   /** 换行被压平、等着逐行补一次的段落。等主队列排空再处理。 */
@@ -185,9 +185,28 @@ export class PageTranslator {
     }
     // A manually translated paragraph may already have a sibling hiding a control.
     if (this.translationOnly) clearAllSlots()
-    const units = this.translationOnly ? this.inPlace.collect(this.walkOptions)
-      : collectUnits(document.body, this.walkOptions).map(materializeTranslationUnit)
-    this.units = this.translationOnly ? [] : units
+    let units: PageUnit[]
+    if (this.translationOnly) {
+      // Translation-only replaces text in-place without inserting extra lines,
+      // so it safely covers the entire page including sidebars, headers & footers.
+      units = this.inPlace.collect({ ...this.walkOptions, range: 'all' })
+      this.units = []
+    } else {
+      // Bilingual mode keeps two-line slots for prose while translating compact
+      // chrome/navigation/sidebars in-place with original hover tooltips so
+      // narrow directories never deform.
+      const prose = collectUnits(document.body, {
+        ...this.walkOptions,
+        skipCompact: true,
+      }).map(materializeTranslationUnit)
+      const compact = this.inPlace.collect({
+        ...this.walkOptions,
+        compactOnly: true,
+        preserveOriginalTooltip: true,
+      })
+      this.units = prose
+      units = [...prose, ...compact]
+    }
 
     /*
      * Everything already on the page is queued now, not when it scrolls into
@@ -223,23 +242,29 @@ export class PageTranslator {
    * content the page loaded after we started.
    */
   private watchForNewContent(): void {
-    this.watcher.begin(this.translationOnly)
+    this.watcher.begin(true)
   }
 
   private absorbNewUnits(): void {
     if (this.state !== 'running') return
     if (this.translationOnly) {
-      for (const unit of this.inPlace.collect(this.walkOptions)) this.enqueue(unit)
+      for (const unit of this.inPlace.collect({ ...this.walkOptions, range: 'all' })) this.enqueue(unit)
       void this.flush()
       return
     }
     const seen = new Set(this.units.map((unit) => unit.element))
-    const fresh = collectUnits(document.body, this.walkOptions)
+    const freshProse = collectUnits(document.body, { ...this.walkOptions, skipCompact: true })
       .map(materializeTranslationUnit)
       .filter((unit) => !seen.has(unit.element) && !unit.element.hasAttribute(TRANSLATED_MARK))
-    if (fresh.length === 0) return
-    this.units = [...this.units, ...fresh]
-    for (const unit of fresh) this.enqueue(unit)
+    const freshCompact = this.inPlace.collect({
+      ...this.walkOptions,
+      compactOnly: true,
+      preserveOriginalTooltip: true,
+    })
+    if (freshProse.length === 0 && freshCompact.length === 0) return
+    this.units = [...this.units, ...freshProse]
+    for (const unit of freshProse) this.enqueue(unit)
+    for (const unit of freshCompact) this.enqueue(unit)
     void this.flush()
   }
 

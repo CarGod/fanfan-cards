@@ -354,12 +354,13 @@ export function Popup() {
       </div>
 
       <div className="popup-actions">
-        {/* Translating the page you are on is the thing you came here to do;
-            reviewing is something you choose to sit down for. */}
+        {/* Match the neutral action buttons below when off so it never reads as
+            already active; switch to the brand fill only while page translation is on. */}
         <button
-          className={translating ? 'btn btn-on' : 'btn btn-primary'}
+          className={translating ? 'btn btn-primary' : 'btn'}
+          aria-pressed={translating}
           onClick={togglePageTranslation}
-          disabled={tabId === null}
+          disabled={tabId === null || needsReload}
           title={shortcuts['translate-page'] ?? 'Alt+A'}
         >
           {translating ? t('popup.action.restore') : t('popup.action.translate')}

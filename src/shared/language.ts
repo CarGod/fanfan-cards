@@ -118,6 +118,12 @@ export function isLookupCandidate(
  * UI gets "translated" into identical Chinese, every @handle is echoed back,
  * and the result reads as vandalism rather than help.
  */
+const COMPACT_BADGE_UNIT =
+  /^[+-]?\d[\d,]*(?:\.\d+)?\s*(?:ms|s|sec|secs|m|min|mins|h|hr|hrs|d|w|wk|wks|mo|mos|y|yr|yrs|k|b|t|kb|mb|gb|tb|px|em|rem|fps|hz|khz|mhz|ghz)\+?$/i
+const COMPACT_CLOCK_TIME =
+  /^\d{1,2}:\d{2}(?::\d{2})?\s*(?:am|pm|utc|gmt(?:[+-]\d{1,2})?|est|edt|pst|pdt|cst|cdt|jst|cet|cest|bst|ist)?$/i
+const COMPACT_VERSION = /^v\s*\d+(?:\.\d+)+(?:-[\w.-]+)?$/i
+
 export function shouldTranslateText(text: string, targetCode: string): boolean {
   const trimmed = text.trim()
   if (trimmed.length === 0) return false
@@ -125,11 +131,26 @@ export function shouldTranslateText(text: string, targetCode: string): boolean {
   const letters = [...trimmed].filter((char) => /\p{L}/u.test(char))
   if (letters.length === 0) return false
 
-  // A single token with no spaces that carries @ # / . or digits is a handle,
-  // a URL, a domain or a model name — never prose. Plain single words like
-  // "Home" stay translatable, because in a nav they genuinely need it.
-  if (!/\s/.test(trimmed) && /[@#/\\.:0-9_]/.test(trimmed) && trimmed.length < 40) return false
-  if (/^https?:\/\//i.test(trimmed) || /^(?:[\w-]+\.)+[a-z]{2,}\/\S*$/i.test(trimmed)) return false
+  // Strip surrounding separators/brackets (e.g. "· 2h", "(@eladgil)", "• example.com")
+  // when checking whether the whole fragment is a non-prose token or badge.
+  const core = trimmed.replace(/^[\s·•|—–/()[\]{}<>]+|[\s·•|—–/()[\]{}<>]+$/g, '')
+  if (!core || !/\p{L}/u.test(core)) return false
+
+  // Handles, emails, URLs, domains, subreddits and single-token technical IDs
+  // are never prose. Plain single words like "Home" stay translatable because
+  // nav items genuinely need it.
+  if (!/\s/.test(core)) {
+    if (/^(?:https?:\/\/|mailto:|ftp:\/\/)/i.test(core)) return false
+    if (/^@[\w.-]+(?:@[\w.-]+)?$/i.test(core)) return false
+    if (/^[ur]\/[\w-]+$/i.test(core)) return false
+    if (/^[\w.+-]+@[\w-]+(?:\.[\w-]+)+$/i.test(core)) return false
+    if (/^(?:www\.)?(?:[\w-]+\.)+[a-z]{2,}(?:\/\S*)?$/i.test(core)) return false
+    if (/[@#/\\.:0-9_]/.test(core) && core.length < 40) return false
+  }
+  if (/^(?:https?:\/\/|mailto:|ftp:\/\/)/i.test(core)) return false
+  if (COMPACT_BADGE_UNIT.test(core) || COMPACT_CLOCK_TIME.test(core) || COMPACT_VERSION.test(core)) {
+    return false
+  }
 
   // Text already in the reader's own script needs no translation. Only applies
   // to non-Latin targets: for a Latin-script target we cannot tell "English" from

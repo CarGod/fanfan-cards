@@ -70,6 +70,51 @@ describe('X identity rules', () => {
     document.body.innerHTML = '<div data-testid="tweetText"><span>Thanks <a href="/theo">@theo</a>!</span></div>'
     expect(directText(document.body.firstElementChild!)).toBe('Thanks @theo!')
   })
+
+  it('skips X left-sidebar account switcher & typeahead users while keeping nav Profile label', () => {
+    document.body.innerHTML = `<header role="banner">
+      <nav role="navigation">
+        <a href="/home"><span>Home</span></a>
+        <a href="/grok"><span>Grok</span></a>
+        <a href="/luffyliu" data-testid="AppTabBar_Profile_Link"><span>Profile</span></a>
+      </nav>
+      <button data-testid="SideNav_AccountSwitcher_Button">
+        <span>Luffy Liu</span><span>@luffyliu</span>
+      </button>
+    </header>
+    <div data-testid="TypeaheadUser"><span>Elad Gil</span><span>@eladgil</span></div>`
+    expect(texts()).toEqual(['Home Grok Profile'])
+  })
+})
+
+describe('blog and forum identity protection', () => {
+  it('protects blog/forum author names while keeping bios, navigation and article prose', () => {
+    jsdom.reconfigure({ url: 'https://blog.example.com/posts/architecture' })
+    document.body.innerHTML = `
+      <aside><nav><a href="/guides">Guides</a> <a href="/user/settings">Settings</a></nav></aside>
+      <div class="byline">
+        <a rel="author" href="/author/jane-doe">Jane Doe</a>
+        <span class="author-name">Alex Mercer</span>
+        <a href="/@dan_abramov">Dan Abramov</a>
+        <a href="/u/spez">spez</a>
+        <a href="/user/alice_dev">Alice Dev</a>
+        <a class="hnuser" href="/user?id=pg">pg</a>
+        <a data-hovercard-type="user" href="/torvalds">torvalds</a>
+        <span class="names"><span class="username">sam</span><span class="full-name">Sam Saffron</span></span>
+      </div>
+      <div itemprop="author">
+        <span itemprop="name">Elad Gil</span>
+        <p itemprop="description">Writes about startups and AI infrastructure.</p>
+      </div>
+      <span itemprop="author">Paul Graham</span>
+      <article><p>Read this guide carefully before migrating.</p></article>`
+
+    expect(texts()).toEqual([
+      'Guides Settings',
+      'Writes about startups and AI infrastructure.',
+      'Read this guide carefully before migrating.',
+    ])
+  })
 })
 
 describe('numbered duplicate responses', () => {

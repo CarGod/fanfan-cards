@@ -120,16 +120,39 @@ describe('what is worth translating', () => {
 describe('translation range', () => {
   const html =
     '<nav><a href="#">Home</a> <a href="#">Explore</a></nav>' +
+    '<aside><a href="#guide">Guide</a></aside>' +
     '<main><p>The actual article body.</p></main>' +
     '<footer>All rights reserved worldwide</footer>'
 
-  it('skips page chrome by default, which is interface rather than reading', () => {
-    expect(textsOf(html, { range: 'content' })).toEqual(['The actual article body.'])
+  it('keeps navigation and sidebars while skipping footer boilerplate in content range', () => {
+    expect(textsOf(html, { range: 'content' })).toEqual([
+      'Home Explore',
+      'Guide',
+      'The actual article body.',
+    ])
   })
 
-  it('translates chrome too when asked', () => {
+  it('separates compact navigation/sidebar/button chrome from bilingual prose when skipCompact is set', () => {
+    const layout =
+      '<div class="has-sidebar">' +
+      '<aside class="sidebar"><a href="#">Trang Chủ</a></aside>' +
+      '<div class="nav-menu"><a href="#">Cửa Hàng</a></div>' +
+      '<main><article><header><h1>The headline itself</h1></header>' +
+      '<aside class="callout"><p>Article callout prose.</p></aside>' +
+      '<p>The actual article body.</p><button>Show more</button></article></main>' +
+      '<footer>All rights reserved worldwide</footer>' +
+      '</div>'
+    expect(textsOf(layout, { range: 'content', skipCompact: true })).toEqual([
+      'The headline itself',
+      'Article callout prose.',
+      'The actual article body.',
+    ])
+  })
+
+  it('translates footer boilerplate too when range is all', () => {
     expect(textsOf(html, { range: 'all' })).toEqual([
       'Home Explore',
+      'Guide',
       'The actual article body.',
       'All rights reserved worldwide',
     ])
@@ -140,6 +163,15 @@ describe('translation range', () => {
   it('keeps chrome that lives inside the article', () => {
     const withHeader = '<article><header><h1>The headline itself</h1></header><p>Body</p></article>'
     expect(textsOf(withHeader, { range: 'content' })).toEqual(['The headline itself', 'Body'])
+  })
+
+  it('skips ARIA code blocks and interactive code editors', () => {
+    const codeHtml =
+      '<div role="code"><span>const value = 42</span></div>' +
+      '<div class="monaco-editor"><span>function render() {}</span></div>' +
+      '<div class="CodeMirror"><span>SELECT * FROM users</span></div>' +
+      '<p>Readable prose</p>'
+    expect(textsOf(codeHtml)).toEqual(['Readable prose'])
   })
 })
 

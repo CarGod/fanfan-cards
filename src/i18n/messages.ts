@@ -394,8 +394,8 @@ export const MESSAGES = {
   'options.reading.concurrency.default_suffix': { 'zh-CN': '（默认）', en: ' (default)' },
   'options.reading.page_range': { 'zh-CN': '整页翻译范围', en: 'Page translation scope' },
   'options.reading.page_range.hint': {
-    'zh-CN': '「仅正文」会跳过导航栏、页眉页脚和侧边栏——它们通常是界面文字而不是你要读的内容。',
-    en: '“Main content” skips navigation, headers, footers and sidebars — those are interface text, not what you came to read.',
+    'zh-CN': '「仅正文」在翻译正文的同时，也会以紧凑不形变的方式翻译目录与侧边栏导航，仅跳过页脚、搜索栏等外围界面；切到「仅译文」时默认覆盖整页。',
+    en: '“Main content” translates body prose and compactly translates navigation and sidebars without breaking layout, while skipping footers and search toolbars. Translation-only mode covers the whole page.',
   },
   'options.reading.page_range.content': { 'zh-CN': '仅正文', en: 'Main content' },
   'options.reading.page_range.all': { 'zh-CN': '整页', en: 'Whole page' },
