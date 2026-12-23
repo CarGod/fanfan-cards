@@ -113,8 +113,31 @@ describe('Popup controls', () => {
     expect(container.querySelector('.popup-page-key kbd')?.textContent).toBe('⌥A')
     expect(container.querySelector('.popup-paragraph-key')?.textContent).toContain('悬停段落 +')
     expect(container.querySelector('.popup-paragraph-key kbd')?.textContent).toContain('`')
-    expect(container.querySelector('.popup-hero[data-active=true], .popup-modes, select')).toBeNull()
+    expect(container.querySelector('.popup-hero[data-active=true], .popup-modes .btn, select')).toBeNull()
+    expect(container.querySelectorAll('.popup-modes [role=tab]')).toHaveLength(2)
+    expect(button('.popup-modes [role=tab]:first-child').getAttribute('aria-selected')).toBe('true')
     expect([...container.querySelectorAll('.btn-primary')]).toEqual([button('.popup-pulse .btn-primary')])
+  })
+
+  it('persists display mode changes while page translation is off and syncs with settings updates', async () => {
+    setupChrome({ translating: false, shortcut: '⌥A' })
+    await renderPopup()
+    expect(container.querySelector('.popup-modes .btn')).toBeNull()
+    await act(async () => button('.popup-modes [role=tab]:last-child').click())
+    expect((await getSettings()).translationMode).toBe('translationOnly')
+    expect(button('.popup-modes [role=tab]:last-child').getAttribute('aria-selected')).toBe('true')
+    await act(async () => { await saveSettings({ translationMode: 'bilingual' }) })
+    expect(button('.popup-modes [role=tab]:first-child').getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('keeps the display mode toggle usable on unsupported pages without a restore button', async () => {
+    setupChrome({ translating: false, tabId: null })
+    await renderPopup()
+    expect(button('.popup-translate').disabled).toBe(true)
+    expect(container.querySelector('.popup-modes .btn')).toBeNull()
+    await act(async () => button('.popup-modes [role=tab]:last-child').click())
+    expect((await getSettings()).translationMode).toBe('translationOnly')
+    expect(button('.popup-modes [role=tab]:last-child').getAttribute('aria-selected')).toBe('true')
   })
 
   it('keeps custom page and paragraph shortcuts visible during translation and after restore', async () => {
@@ -175,7 +198,9 @@ describe('Popup controls', () => {
     expect((await getSettings()).translationMode).toBe('translationOnly')
     await act(async () => button('.popup-modes .btn').click())
     expect(button('.popup-translate').getAttribute('aria-pressed')).toBe('false')
-    expect(container.querySelector('.popup-modes')).toBeNull()
+    expect(container.querySelector('.popup-modes .btn')).toBeNull()
+    expect(container.querySelectorAll('.popup-modes [role=tab]')).toHaveLength(2)
+    expect(button('.popup-modes [role=tab]:last-child').getAttribute('aria-selected')).toBe('true')
   })
 
   it('disables translation without an injected script', async () => {

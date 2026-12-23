@@ -243,11 +243,11 @@ export function Popup() {
           </span>
           <span className="toggle" data-on={translating} aria-hidden="true" />
         </button>
-        {translating && <div className="popup-modes">
+        <div className="popup-modes">
           <SegmentedControl<Settings['translationMode']> value={settings.translationMode} options={displayModes}
             onChange={translationMode => void update({ translationMode })} />
-          <button className="btn btn-sm" onClick={togglePageTranslation} disabled={unavailable}>{t('popup.action.restore')}</button>
-        </div>}
+          {translating && <button className="btn btn-sm" onClick={togglePageTranslation} disabled={unavailable}>{t('popup.action.restore')}</button>}
+        </div>
         <div className="popup-shortcuts">
           <button className="popup-page-key"
             title={`${t('options.shortcut.translate_page')} · ${pageKey || suggestedKey} · ${t('options.shortcut.open_chrome')}`}

@@ -120,7 +120,7 @@
   border-color: color-mix(in srgb, var(--primary-line) 32%, transparent);
   box-shadow: 0 4px 14px var(--primary-wash);
 }
-.popup-hero[data-active="true"] .popup-book, .popup-modes .segmented button[data-active="true"] {
+.popup-hero[data-active="true"] .popup-book, .popup-hero[data-active="true"] .popup-modes .segmented button[data-active="true"] {
   background: var(--primary-gradient);
   color: var(--primary-text);
   box-shadow: var(--primary-shadow);
@@ -183,12 +183,16 @@
 }
 .popup-modes {
   margin-top: 8px;
-  border-top: 1px solid var(--context-border);
+  border-top: 1px solid var(--border);
   padding-top: 8px;
+  min-height: 36px;
   justify-content: space-between;
 }
-.popup-modes .segmented, .popup-modes .btn { background: var(--surface); }
-.popup-modes .btn { color: var(--primary-ink); font-size: 11px; }
+.popup-hero[data-active="true"] .popup-modes { border-top-color: var(--context-border); }
+.popup-modes .segmented { flex: 1; }
+.popup-modes .segmented button { flex: 1; }
+.popup-hero[data-active="true"] .popup-modes .segmented, .popup-modes .btn { background: var(--surface); }
+.popup-modes .btn { color: var(--primary-ink); font-size: 11px; flex: none; }
 .popup-group { padding: 2px 11px; font-size: 12.5px; font-weight: 600; }
 .popup-group > div { min-height: 43px; }
 .popup-group > div + div { border-top: 1px solid var(--border); }
