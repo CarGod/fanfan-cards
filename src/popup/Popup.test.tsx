@@ -35,7 +35,7 @@ function setupChrome(options: {
 
   ;(globalThis as unknown as { chrome: unknown }).chrome = {
     runtime: {
-      getManifest: () => ({ version: '3.0.0' }),
+      getManifest: () => ({ version: '3.0.1' }),
       openOptionsPage: vi.fn(async () => undefined),
       getURL: (path: string) => `chrome-extension://test/${path}`,
     },

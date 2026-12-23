@@ -53,7 +53,7 @@ const stub = {
   commands: { getAll: async () => [{ name: 'translate-page', shortcut: params.get('shortcut') ?? '⌥A' }] },
   runtime: {
     id: 'preview',
-    getManifest: () => ({ version: '3.0.0' }),
+    getManifest: () => ({ version: '3.0.1' }),
     getURL: (path: string) => `./${path}`,
     openOptionsPage: async () => {
       location.search = '?view=options'
